@@ -1,0 +1,1014 @@
+generator client {
+	provider      = "prisma-client-js"
+	binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+	provider = "mysql"
+	url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+	ADMINISTRATOR
+	DIRECTOR
+	RECRUITER
+}
+
+enum DivisionAccessMode {
+	COLLABORATIVE
+	OWNER_ONLY
+}
+
+model Division {
+	id          Int      @id @default(autoincrement())
+	recordId    String   @unique
+	name        String   @unique
+	accessMode  DivisionAccessMode @default(COLLABORATIVE)
+	createdAt   DateTime @default(now())
+	updatedAt   DateTime @updatedAt
+	users       User[]
+	candidates  Candidate[]
+	clients     Client[]
+	contacts    Contact[]
+	jobOrders   JobOrder[]
+}
+
+model SystemSetting {
+	id                Int      @id @default(autoincrement())
+	recordId          String   @unique
+	siteName          String   @default("Hire Gnome ATS")
+	siteTitle         String   @default("Hire Gnome ATS")
+	themeKey          String   @default("navy")
+	careerSiteEnabled Boolean  @default(false)
+	clientPortalEnabled Boolean @default(true)
+	careerHeroTitle   String?  @db.Text
+	careerHeroBody    String?  @db.Text
+	apiErrorLogRetentionDays Int @default(90)
+	googleMapsApiKey  String?  @db.Text
+	openAiApiKey      String?  @db.Text
+	aiMonthlyBudgetUsd Decimal @default(10) @db.Decimal(12, 6)
+	aiEnabled Boolean @default(true)
+	smtpHost          String?
+	smtpPort          Int?
+	smtpSecure        Boolean  @default(false)
+	smtpUser          String?
+	smtpPass          String?  @db.Text
+	smtpFromName      String?
+	smtpFromEmail     String?
+	bullhornUsername  String?
+	bullhornPassword  String?  @db.Text
+	bullhornClientId  String?
+	bullhornClientSecret String? @db.Text
+	objectStorageProvider String? @default("s3")
+	objectStorageRegion String? @default("us-east-1")
+	objectStorageBucket String?
+	objectStorageEndpoint String?
+	objectStorageForcePathStyle Boolean @default(true)
+	objectStorageAccessKeyId String?
+	objectStorageSecretAccessKey String? @db.Text
+	logoStorageProvider String?
+	logoStorageBucket String?
+	logoStorageKey    String?
+	logoContentType   String?
+	logoFileName      String?
+	createdAt         DateTime @default(now())
+	updatedAt         DateTime @updatedAt
+}
+
+model User {
+	id               Int         @id @default(autoincrement())
+	recordId         String      @unique
+	firstName        String
+	lastName         String
+	email            String      @unique
+	passwordHash     String?
+	serviceKey       String?     @unique @db.VarChar(64)
+	passwordChangeRequired Boolean @default(false)
+	notifyCareerSiteApplications Boolean @default(true)
+	notifyClientPortalFeedback Boolean @default(true)
+	tableColumnPreferences Json?
+	savedListViews   Json?
+	failedLoginAttempts Int      @default(0)
+	lockoutUntil     DateTime?
+	sessionVersion   Int         @default(1)
+	role             UserRole    @default(RECRUITER)
+	divisionId       Int?
+	isActive         Boolean     @default(true)
+	createdAt        DateTime    @default(now())
+	updatedAt        DateTime    @updatedAt
+	division         Division?   @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+	ownedCandidates  Candidate[] @relation("CandidateOwner")
+	ownedClients     Client[]    @relation("ClientOwner")
+	ownedContacts    Contact[]   @relation("ContactOwner")
+	ownedJobOrders   JobOrder[]  @relation("JobOrderOwner")
+	createdSubmissions Submission[] @relation("SubmissionCreatedBy")
+	submissionCommunications SubmissionCommunication[]
+	apiCredentials IntegrationApiCredential[]
+	generatedSubmissionWriteUps Submission[] @relation("SubmissionWriteUpGeneratedBy")
+	generatedInterviewQuestions Interview[] @relation("InterviewQuestionsGeneratedBy")
+	createdCandidateNotes CandidateNote[] @relation("CandidateNoteCreatedBy")
+	createdClientNotes ClientNote[] @relation("ClientNoteCreatedBy")
+	createdContactNotes ContactNote[] @relation("ContactNoteCreatedBy")
+	uploadedCandidateAttachments CandidateAttachment[] @relation("CandidateAttachmentUploadedBy")
+	generatedCandidateSummaries CandidateAiSummary[]
+	generatedMatchExplanations MatchExplanation[]
+	createdClientPortalAccesses ClientPortalAccess[] @relation("ClientPortalAccessCreatedBy")
+	candidateStatusChanges CandidateStatusChange[] @relation("CandidateStatusChangedBy")
+	auditLogs       AuditLog[]  @relation("AuditLogActor")
+	passwordResetTokens PasswordResetToken[]
+	closerSsoCodes CloserSsoCode[]
+	closerConnections CloserConnection[]
+	notifications  AppNotification[]
+	archivedEntities ArchivedEntity[] @relation("ArchivedEntityByUser")
+	billingSeatSyncEvents BillingSeatSyncEvent[] @relation("BillingSeatSyncTriggeredBy") @ignore
+	bullhornExportJobs   BullhornExportJob[] @relation("BullhornExportRequestedBy")
+	placementCommissionSplits OfferCommissionSplit[] @relation("PlacementCommissionSplitUser")
+
+	@@index([divisionId])
+}
+
+model BullhornExportJob {
+	id                Int      @id @default(autoincrement())
+	recordId          String   @unique
+	requestedByUserId Int
+	status            String   @default("queued")
+	dateFrom          DateTime
+	dateTo            DateTime
+	sampleLimit       Int      @default(10)
+	includeFiles      Boolean  @default(false)
+	fileName          String?
+	filePath          String?
+	rowCounts         Json?
+	importResult      Json?
+	errorMessage      String?  @db.Text
+	startedAt         DateTime?
+	completedAt       DateTime?
+	importedAt        DateTime?
+	createdAt         DateTime @default(now())
+	updatedAt         DateTime @updatedAt
+	requestedByUser   User     @relation("BullhornExportRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Cascade)
+
+	@@index([requestedByUserId, createdAt])
+	@@index([status, createdAt])
+}
+
+// Preserve historical rows without exposing the table through Prisma Client.
+model BillingSeatSyncEvent {
+	id                       Int      @id @default(autoincrement())
+	recordId                 String   @unique
+	provider                 String
+	status                   String   @default("skipped")
+	reason                   String?
+	activeSeatCount          Int      @default(0)
+	billedSeatQuantity       Int      @default(0)
+	previousSeatQuantity     Int?
+	nextSeatQuantity         Int?
+	stripeCustomerId         String?
+	stripeSubscriptionId     String?
+	stripeSubscriptionItemId String?
+	errorMessage             String?  @db.Text
+	metadata                 Json?
+	triggeredByUserId        Int?
+	createdAt                DateTime @default(now())
+	updatedAt                DateTime @updatedAt
+	triggeredByUser          User?    @relation("BillingSeatSyncTriggeredBy", fields: [triggeredByUserId], references: [id], onDelete: SetNull)
+
+	@@index([createdAt])
+	@@index([status, createdAt])
+	@@index([triggeredByUserId, createdAt])
+	@@ignore
+}
+
+model AppNotification {
+	id         Int      @id @default(autoincrement())
+	recordId   String   @unique
+	userId     Int
+	type       String   @default("info")
+	title      String
+	message    String?  @db.Text
+	entityType String?
+	entityId   Int?
+	linkHref   String?
+	readAt     DateTime?
+	createdAt  DateTime @default(now())
+	updatedAt  DateTime @updatedAt
+	user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+	@@index([userId, readAt, createdAt])
+	@@index([userId, createdAt])
+}
+
+model ArchivedEntity {
+	id               Int      @id @default(autoincrement())
+	recordId         String   @unique
+	entityType       String
+	entityId         Int
+	reason           String?  @db.Text
+	archivedByUserId Int?
+	createdAt        DateTime @default(now())
+	updatedAt        DateTime @updatedAt
+	archivedByUser   User?    @relation("ArchivedEntityByUser", fields: [archivedByUserId], references: [id], onDelete: SetNull)
+
+	@@unique([entityType, entityId])
+	@@index([entityType, createdAt])
+	@@index([archivedByUserId, createdAt])
+}
+
+model RequestThrottleEvent {
+	id         Int      @id @default(autoincrement())
+	routeKey   String
+	ipHash     String
+	createdAt  DateTime @default(now())
+
+	@@index([routeKey, ipHash, createdAt])
+	@@index([createdAt])
+}
+
+model IntegrationApiCredential {
+	id            Int       @id @default(autoincrement())
+	recordId      String    @unique
+	label         String
+	tokenHash     String    @unique @db.Char(64)
+	userId        Int
+	divisionId    Int
+	role          UserRole
+	writesEnabled Boolean  @default(false)
+	createdAt     DateTime  @default(now())
+	revokedAt     DateTime?
+	user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+	@@index([userId])
+}
+
+model AuditLog {
+	id           Int      @id @default(autoincrement())
+	recordId     String   @unique
+	entityType   String
+	entityId     Int?
+	action       String
+	actorUserId  Int?
+	summary      String?
+	beforeData   Json?
+	afterData    Json?
+	changedFields Json?
+	metadata     Json?
+	createdAt    DateTime @default(now())
+	actorUser    User?    @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+	@@index([entityType, entityId, createdAt])
+	@@index([actorUserId])
+	@@index([createdAt])
+}
+
+model ApiErrorLog {
+	id         Int      @id @default(autoincrement())
+	recordId   String   @unique
+	level      String   @default("error")
+	event      String
+	requestId  String?
+	method     String?
+	path       String?
+	route      String?
+	status     Int?
+	durationMs Int?
+	summary    String   @db.Text
+	reason     String?  @db.Text
+	errorData  Json?
+	payload    Json?
+	createdAt  DateTime @default(now())
+
+	@@index([createdAt])
+	@@index([requestId, createdAt])
+	@@index([status, createdAt])
+	@@index([path, createdAt])
+}
+
+model Candidate {
+	id              Int                 @id @default(autoincrement())
+	recordId        String              @unique
+	firstName       String
+	lastName        String
+	email           String              @unique
+	phone           String?
+	mobile          String?
+	status          String              @default("new")
+	source          String?
+	owner           String?
+	currentJobTitle String?
+	currentEmployer String?
+	experienceYears Float?
+	address         String?
+	addressPlaceId  String?
+	addressLatitude Float?
+	addressLongitude Float?
+	city            String?
+	state           String?
+	zipCode         String?
+	country         String?
+	website         String?
+	linkedinUrl     String?
+	skillSet        String?             @db.Text
+	summary         String?             @db.Text
+	resumeSearchText String?            @db.Text
+	customFields    Json?
+	ownerId         Int?
+	divisionId      Int?
+	createdAt       DateTime            @default(now())
+	updatedAt       DateTime            @updatedAt
+	ownerUser       User?               @relation("CandidateOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+	division        Division?           @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+	submissions     Submission[]
+	notes           CandidateNote[]
+	activities      CandidateActivity[]
+	candidateEducations CandidateEducation[]
+	candidateWorkExperiences CandidateWorkExperience[]
+	interviews      Interview[]
+	offers          Offer[]
+	candidateSkills CandidateSkill[]
+	attachments     CandidateAttachment[]
+	statusChanges   CandidateStatusChange[]
+	aiSummary       CandidateAiSummary?
+	matchExplanations MatchExplanation[]
+
+	@@index([firstName, lastName])
+	@@index([mobile])
+	@@index([status])
+	@@index([ownerId, status])
+	@@index([divisionId, status])
+	@@index([zipCode])
+	@@index([divisionId])
+	@@index([ownerId])
+}
+
+model CandidateStatusChange {
+	id               Int       @id @default(autoincrement())
+	recordId         String    @unique
+	candidateId      Int
+	fromStatus       String?
+	toStatus         String
+	reason           String?   @db.Text
+	changedByUserId  Int?
+	createdAt        DateTime  @default(now())
+	candidate        Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+	changedByUser    User?     @relation("CandidateStatusChangedBy", fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+	@@index([candidateId, createdAt])
+	@@index([changedByUserId])
+}
+
+model Skill {
+	id              Int              @id @default(autoincrement())
+	recordId        String           @unique
+	name            String           @unique
+	category        String?
+	isActive        Boolean          @default(true)
+	createdAt       DateTime         @default(now())
+	updatedAt       DateTime         @updatedAt
+	candidateSkills CandidateSkill[]
+
+	@@index([isActive])
+}
+
+model CustomFieldDefinition {
+	id            Int      @id @default(autoincrement())
+	recordId      String   @unique
+	moduleKey     String
+	fieldKey      String
+	label         String
+	fieldType     String   @default("text")
+	selectOptions Json?
+	placeholder   String?
+	helpText      String?  @db.Text
+	isRequired    Boolean  @default(false)
+	isActive      Boolean  @default(true)
+	sortOrder     Int      @default(0)
+	createdAt     DateTime @default(now())
+	updatedAt     DateTime @updatedAt
+
+	@@unique([moduleKey, fieldKey])
+	@@index([moduleKey, isActive, sortOrder])
+}
+
+model CandidateSkill {
+	candidateId Int
+	skillId     Int
+	createdAt   DateTime  @default(now())
+	candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+	skill       Skill     @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+	@@id([candidateId, skillId])
+	@@index([skillId])
+}
+
+model CandidateNote {
+	id              Int       @id @default(autoincrement())
+	recordId        String    @unique
+	noteType        String    @default("manual")
+	content         String    @db.Text
+	createdAt       DateTime  @default(now())
+	updatedAt       DateTime  @updatedAt
+	candidateId     Int
+	createdByUserId Int?
+	candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+	createdByUser   User?     @relation("CandidateNoteCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+	@@index([createdByUserId])
+}
+
+model CandidateActivity {
+	id          Int       @id @default(autoincrement())
+	recordId    String    @unique
+	type        String    @default("call")
+	subject     String
+	description String?   @db.Text
+	dueAt       DateTime?
+	status      String    @default("open")
+	createdAt   DateTime  @default(now())
+	updatedAt   DateTime  @updatedAt
+	candidateId Int
+	candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+}
+
+model CandidateEducation {
+	id            Int       @id @default(autoincrement())
+	recordId      String    @unique
+	schoolName    String
+	degree        String?
+	fieldOfStudy  String?
+	startDate     DateTime?
+	endDate       DateTime?
+	isCurrent     Boolean   @default(false)
+	description   String?   @db.Text
+	createdAt     DateTime  @default(now())
+	updatedAt     DateTime  @updatedAt
+	candidateId   Int
+	candidate     Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+	@@index([candidateId])
+}
+
+model CandidateWorkExperience {
+	id            Int       @id @default(autoincrement())
+	recordId      String    @unique
+	companyName   String
+	title         String?
+	location      String?
+	startDate     DateTime?
+	endDate       DateTime?
+	isCurrent     Boolean   @default(false)
+	description   String?   @db.Text
+	createdAt     DateTime  @default(now())
+	updatedAt     DateTime  @updatedAt
+	candidateId   Int
+	candidate     Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+	@@index([candidateId])
+}
+
+model CandidateAttachment {
+	id               Int       @id @default(autoincrement())
+	recordId         String    @unique
+	fileName         String
+	isResume         Boolean   @default(false)
+	contentType      String?
+	sizeBytes        Int
+	storageProvider  String    @default("s3")
+	storageBucket    String
+	storageKey       String    @unique
+	candidateId      Int
+	uploadedByUserId Int?
+	createdAt        DateTime  @default(now())
+	updatedAt        DateTime  @updatedAt
+	candidate        Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+	uploadedByUser   User?     @relation("CandidateAttachmentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+
+	@@index([candidateId])
+	@@index([candidateId, isResume])
+	@@index([uploadedByUserId])
+}
+
+model CandidateAiSummary {
+	id                Int       @id @default(autoincrement())
+	recordId          String    @unique
+	candidateId       Int       @unique
+	overview          String    @db.Text
+	strengths         Json?
+	concerns          Json?
+	suggestedNextStep String?   @db.Text
+	modelName         String?
+	generatedByUserId Int?
+	createdAt         DateTime  @default(now())
+	updatedAt         DateTime  @updatedAt
+	candidate         Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+	generatedByUser   User?     @relation(fields: [generatedByUserId], references: [id], onDelete: SetNull)
+
+	@@index([generatedByUserId])
+}
+
+model InboundEmailEvent {
+	id                Int      @id @default(autoincrement())
+	recordId          String   @unique
+	provider          String   @default("postmark")
+	externalMessageId String
+	status            String   @default("processed")
+	subject           String?
+	fromEmail         String?
+	matchedCandidates Int      @default(0)
+	matchedContacts   Int      @default(0)
+	notesCreated      Int      @default(0)
+	attachmentsSaved  Int      @default(0)
+	payload           Json?
+	createdAt         DateTime @default(now())
+	updatedAt         DateTime @updatedAt
+
+	@@unique([provider, externalMessageId])
+	@@index([status])
+}
+
+model PasswordResetToken {
+	id         Int      @id @default(autoincrement())
+	recordId   String   @unique
+	userId     Int
+	tokenHash  String   @unique
+	expiresAt  DateTime
+	usedAt     DateTime?
+	createdAt  DateTime @default(now())
+	updatedAt  DateTime @updatedAt
+	user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+	@@index([userId])
+	@@index([expiresAt])
+}
+
+model CloserConnection {
+	id             Int     @id
+	userId         Int?
+	tokenHash      String  @db.VarChar(64)
+	writesEnabled  Boolean @default(true)
+	ssoRedirectUri String? @db.VarChar(2048)
+	version        Int     @default(1)
+	scopeRole      String? @db.VarChar(32)
+	scopeDivisionId Int?
+	user           User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+	@@index([userId])
+}
+
+model CloserSsoCode {
+	tokenHash      String   @id @db.VarChar(64)
+	challenge      String   @db.VarChar(43)
+	redirectUri    String   @db.VarChar(2048)
+	userId         Int
+	sessionVersion Int
+	expiresAt      DateTime
+	user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+	@@index([expiresAt])
+	@@index([userId])
+}
+
+model Client {
+	id          Int        @id @default(autoincrement())
+	recordId    String     @unique
+	name        String
+	industry    String?
+	status      String     @default("Prospect")
+	owner       String?
+	phone       String?
+	address     String?
+	city        String?
+	state       String?
+	zipCode     String?
+	website     String?
+	description String?    @db.Text
+	customFields Json?
+	ownerId     Int?
+	divisionId  Int?
+	createdAt   DateTime   @default(now())
+	updatedAt   DateTime   @updatedAt
+	ownerUser   User?      @relation("ClientOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+	division    Division?  @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+	notes       ClientNote[]
+	contacts    Contact[]
+	jobOrders   JobOrder[]
+
+	@@index([name])
+	@@index([status])
+	@@index([zipCode])
+	@@index([ownerId, status])
+	@@index([divisionId])
+	@@index([ownerId])
+}
+
+model Contact {
+	id           Int      @id @default(autoincrement())
+	recordId     String   @unique
+	firstName    String
+	lastName     String
+	email        String?
+	phone        String?
+	address      String?
+	addressPlaceId String?
+	addressLatitude Float?
+	addressLongitude Float?
+	zipCode      String?
+	title        String?
+	department   String?
+	linkedinUrl  String?
+	source       String?
+	owner        String?
+	customFields Json?
+	ownerId      Int?
+	divisionId   Int?
+	createdAt    DateTime @default(now())
+	updatedAt    DateTime @updatedAt
+	ownerUser    User?    @relation("ContactOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+	division     Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+
+	clientId Int
+	client   Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+	notes     ContactNote[]
+	jobOrders JobOrder[]
+	clientPortalAccesses ClientPortalAccess[]
+
+	@@index([firstName, lastName])
+	@@index([email])
+	@@index([phone])
+	@@index([divisionId, ownerId])
+	@@index([clientId, divisionId])
+	@@index([zipCode])
+	@@index([divisionId])
+	@@index([ownerId])
+}
+
+model ClientNote {
+	id               Int      @id @default(autoincrement())
+	recordId         String   @unique
+	content          String   @db.Text
+	createdAt        DateTime @default(now())
+	updatedAt        DateTime @updatedAt
+	clientId         Int
+	createdByUserId  Int?
+	client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+	createdByUser    User?    @relation("ClientNoteCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+	@@index([createdByUserId])
+}
+
+model ContactNote {
+	id              Int      @id @default(autoincrement())
+	recordId        String   @unique
+	noteType        String   @default("manual")
+	content         String   @db.Text
+	createdAt       DateTime @default(now())
+	updatedAt       DateTime @updatedAt
+	contactId       Int
+	createdByUserId Int?
+	contact         Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+	createdByUser   User?    @relation("ContactNoteCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+	@@index([createdByUserId])
+}
+
+model SyncedActivityNoteChange {
+	recordId  String   @id @db.VarChar(80)
+	summary   String?  @db.Text
+	changedAt DateTime @updatedAt
+}
+
+model JobOrder {
+	id                    Int          @id @default(autoincrement())
+	recordId              String       @unique
+	title                 String
+	description           String?
+	publicDescription     String?      @db.Text
+	location              String?
+	locationPlaceId       String?
+	locationLatitude      Float?
+	locationLongitude     Float?
+	city                  String?
+	state                 String?
+	zipCode               String?
+	status                String       @default("open")
+	employmentType        String?
+	openings              Int          @default(1)
+	currency              String       @default("USD")
+	salaryMin             Float?
+	salaryMax             Float?
+	publishToCareerSite   Boolean      @default(false)
+	publishedAt           DateTime?
+	openedAt              DateTime     @default(now())
+	closedAt              DateTime?
+	customFields          Json?
+	ownerId               Int?
+	divisionId            Int?
+	createdAt             DateTime     @default(now())
+	updatedAt             DateTime     @updatedAt
+	ownerUser             User?        @relation("JobOrderOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+	division              Division?    @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+
+	clientId Int
+	client   Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+	contactId Int?
+	contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+	submissions Submission[]
+	interviews  Interview[]
+	offers      Offer[]
+	matchExplanations MatchExplanation[]
+	clientPortalAccesses ClientPortalAccess[]
+
+	@@index([title])
+	@@index([status])
+	@@index([employmentType])
+	@@index([contactId])
+	@@index([clientId, status])
+	@@index([divisionId, status])
+	@@index([zipCode])
+	@@index([divisionId])
+	@@index([ownerId])
+}
+
+model Submission {
+	id         Int      @id @default(autoincrement())
+	recordId   String   @unique
+	status     String   @default("submitted")
+	submissionPriority Int @default(0)
+	isClientVisible Boolean @default(true)
+	notes      String?   @db.Text
+	aiWriteUp  String?   @db.Text
+	aiWriteUpGeneratedAt DateTime?
+	aiWriteUpGeneratedByUserId Int?
+	aiWriteUpModelName String?
+	customFields Json?
+	createdAt  DateTime @default(now())
+	updatedAt  DateTime @updatedAt
+	createdByUserId Int?
+	createdByUser   User? @relation("SubmissionCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+	aiWriteUpGeneratedByUser User? @relation("SubmissionWriteUpGeneratedBy", fields: [aiWriteUpGeneratedByUserId], references: [id], onDelete: SetNull)
+	offer      Offer?
+
+	candidateId Int
+	candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+
+	jobOrderId Int
+	jobOrder   JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Restrict)
+	clientFeedback ClientSubmissionFeedback[]
+	communications SubmissionCommunication[]
+
+	@@unique([candidateId, jobOrderId])
+	@@index([candidateId, status])
+	@@index([jobOrderId, status])
+	@@index([jobOrderId, submissionPriority])
+	@@index([jobOrderId, isClientVisible])
+	@@index([createdByUserId])
+	@@index([aiWriteUpGeneratedByUserId])
+}
+
+model SubmissionCommunication {
+	id            Int       @id @default(autoincrement())
+	submissionId  Int
+	requestId     String    @db.VarChar(36)
+	kind          String    @db.VarChar(20)
+	deliveryStatus String?  @db.VarChar(20)
+	contactName   String?   @db.VarChar(191)
+	recipientEmail String?  @db.VarChar(254)
+	replyTo       String?   @db.VarChar(254)
+	subject       String?   @db.VarChar(200)
+	body          String    @db.Text
+	actorUserId   Int?
+	actorName     String    @db.VarChar(191)
+	sentAt        DateTime?
+	createdAt     DateTime  @default(now())
+	submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+	actorUser     User?      @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+	@@unique([submissionId, requestId])
+	@@index([submissionId, createdAt])
+	@@index([actorUserId])
+}
+
+model Interview {
+	id              Int       @id @default(autoincrement())
+	recordId        String    @unique
+	interviewMode   String    @default("formal")
+	status          String    @default("scheduled")
+	subject         String
+	interviewer     String?
+	interviewerEmail String?
+	optionalParticipants Json?
+	startsAt        DateTime?
+	endsAt          DateTime?
+	location        String?
+	locationPlaceId String?
+	locationLatitude Float?
+	locationLongitude Float?
+	videoLink       String?
+	aiQuestionSet   String?   @db.Text
+	aiQuestionSetGeneratedAt DateTime?
+	aiQuestionSetGeneratedByUserId Int?
+	aiQuestionSetModelName String?
+	customFields    Json?
+	feedback        String?   @db.Text
+	evaluationScore Float?
+	recommendation  String?
+	createdAt       DateTime  @default(now())
+	updatedAt       DateTime  @updatedAt
+
+	candidateId Int
+	candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+
+	jobOrderId Int
+	jobOrder   JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Restrict)
+	aiQuestionSetGeneratedByUser User? @relation("InterviewQuestionsGeneratedBy", fields: [aiQuestionSetGeneratedByUserId], references: [id], onDelete: SetNull)
+
+	@@index([candidateId, startsAt])
+	@@index([jobOrderId, startsAt])
+	@@index([status, startsAt])
+	@@index([aiQuestionSetGeneratedByUserId])
+}
+
+model MatchExplanation {
+	id                     Int      @id @default(autoincrement())
+	recordId               String   @unique
+	whyItMatches           String   @db.Text
+	potentialGaps          String   @db.Text
+	whatToValidate         String   @db.Text
+	recommendedPositioning String?  @db.Text
+	scorePercent           Int?
+	candidateUpdatedAt     DateTime?
+	jobOrderUpdatedAt      DateTime?
+	modelName              String?
+	createdAt              DateTime @default(now())
+	updatedAt              DateTime @updatedAt
+	candidateId            Int
+	jobOrderId             Int
+	generatedByUserId      Int?
+
+	candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+	jobOrder        JobOrder  @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+	generatedByUser User?     @relation(fields: [generatedByUserId], references: [id], onDelete: SetNull)
+
+	@@unique([candidateId, jobOrderId])
+	@@index([generatedByUserId])
+	@@index([candidateId])
+	@@index([jobOrderId])
+}
+
+model ClientPortalAccess {
+	id              Int      @id @default(autoincrement())
+	recordId        String   @unique
+	contactId       Int
+	jobOrderId      Int
+	createdByUserId Int?
+	isRevoked       Boolean  @default(false)
+	lastViewedAt    DateTime?
+	lastActionAt    DateTime?
+	lastEmailedAt   DateTime?
+	createdAt       DateTime @default(now())
+	updatedAt       DateTime @updatedAt
+
+	contact         Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+	jobOrder        JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+	createdByUser   User?    @relation("ClientPortalAccessCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+	feedbackEntries ClientSubmissionFeedback[]
+
+	@@unique([contactId, jobOrderId])
+	@@index([jobOrderId])
+	@@index([createdByUserId])
+	@@index([isRevoked])
+}
+
+model ClientSubmissionFeedback {
+	id                  Int      @id @default(autoincrement())
+	recordId            String   @unique
+	submissionId        Int
+	portalAccessId      Int
+	actionType          String
+	comment             String?  @db.Text
+	communicationScore  Int?
+	technicalFitScore   Int?
+	cultureFitScore     Int?
+	overallRecommendationScore Int?
+	statusApplied       String?
+	clientNameSnapshot  String?
+	clientEmailSnapshot String?
+	ipAddress           String?
+	userAgent           String?
+	createdAt           DateTime @default(now())
+	updatedAt           DateTime @updatedAt
+
+	submission   Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+	portalAccess ClientPortalAccess @relation(fields: [portalAccessId], references: [id], onDelete: Cascade)
+
+	@@index([submissionId, createdAt])
+	@@index([portalAccessId, createdAt])
+	@@index([actionType])
+}
+
+model Offer {
+	id               Int       @id @default(autoincrement())
+	recordId         String    @unique
+	status           String    @default("planned")
+	version          Int       @default(1)
+	placementType    String    @default("temp")
+	compensationType String    @default("hourly")
+	currency         String    @default("USD")
+	amount           Float?
+	payPeriod        String?
+	regularRate      Float?
+	overtimeRate     Float?
+	dailyRate        Float?
+	annualSalary     Float?
+	hourlyRtBillRate Float?
+	hourlyRtPayRate  Float?
+	hourlyOtBillRate Float?
+	hourlyOtPayRate  Float?
+	dailyBillRate    Float?
+	dailyPayRate     Float?
+	yearlyCompensation Float?
+	offeredOn        DateTime?
+	expectedJoinDate DateTime?
+	endDate          DateTime?
+	withdrawnReason  String?
+	notes            String?   @db.Text
+	customFields     Json?
+	createdAt        DateTime  @default(now())
+	updatedAt        DateTime  @updatedAt
+	submissionId     Int?      @unique
+	submission       Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+
+	candidateId Int
+	candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+
+	jobOrderId Int
+	jobOrder   JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Restrict)
+	commissionSplits OfferCommissionSplit[]
+
+	@@index([candidateId, status])
+	@@index([jobOrderId, status])
+	@@index([status])
+}
+
+model OfferCommissionSplit {
+	id                Int      @id @default(autoincrement())
+	recordId          String   @unique
+	offerId           Int
+	userId            Int
+	role              String
+	splitPercent      Float
+	commissionPercent Float
+	createdAt         DateTime @default(now())
+	updatedAt         DateTime @updatedAt
+
+	offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+	user  User  @relation("PlacementCommissionSplitUser", fields: [userId], references: [id], onDelete: Restrict)
+
+	@@index([offerId, role])
+	@@index([userId, role])
+}
+
+model ZipCode {
+	id          Int     @id @default(autoincrement())
+	zip         String  @db.Char(5)
+	primaryCity String  @map("primary_city")
+	latitude    Float?
+	longitude   Float?
+	state       String  @db.VarChar(10)
+
+	@@index([zip])
+	@@map("zip")
+}
+
+model AiUsageMonth {
+ month String @id @db.VarChar(7)
+ spentUsd Decimal @default(0) @db.Decimal(16, 8)
+ reservedUsd Decimal @default(0) @db.Decimal(16, 8)
+ providerBlocked Boolean @default(false)
+ updatedAt DateTime @updatedAt
+}
+
+model AiUsageRequest {
+ id String @id @db.VarChar(36)
+ month String @db.VarChar(7)
+ feature String @db.VarChar(64)
+ model String @db.VarChar(128)
+ status String @db.VarChar(32)
+ reservedUsd Decimal @db.Decimal(16, 8)
+ costUsd Decimal @default(0) @db.Decimal(16, 8)
+ inputTokens Int @default(0)
+ cachedInputTokens Int @default(0)
+ outputTokens Int @default(0)
+ createdAt DateTime @default(now())
+ completedAt DateTime?
+ @@index([month, feature])
+}
+
+// One immutable first-trial start per hosted database. Provider runtime
+// configuration controls duration; customer settings never expose a write path.
+model HostedInstanceTrial {
+ id Int @id @default(1)
+ startedAt DateTime @default(now())
+}
