@@ -7,10 +7,10 @@ export default function Error({ reset }) {
 		<ErrorStatePage
 			statusCode="500"
 			title="Something Broke"
-			subtitle="The gnome hit a live wire."
+			subtitle="We hit an unexpected server snag."
 			description="We could not finish loading this page. Try the request again first. If it keeps failing, head back and retry the flow from a clean screen."
-			imageSrc="/error-500.png"
-			imageAlt="Hire Gnome 500 illustration"
+			imageSrc="/error-500.svg"
+			imageAlt="JobQore 500 illustration"
 			primaryAction={{
 				label: 'Try Again',
 				onClick: () => reset(),

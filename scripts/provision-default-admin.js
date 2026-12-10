@@ -16,7 +16,7 @@ const MIN_PASSWORD_LENGTH = 8;
 const RECORD_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RECORD_ID_RANDOM_LENGTH = 8;
 const UNASSIGNED_DIVISION_NAME = 'Unassigned';
-const DEFAULT_SITE_NAME = 'Hire Gnome ATS';
+const DEFAULT_SITE_NAME = 'JobQore';
 const ALLOWED_USER_ROLES = new Set(['ADMINISTRATOR', 'DIRECTOR', 'RECRUITER']);
 
 function parseBoolean(value, fallback = false) {

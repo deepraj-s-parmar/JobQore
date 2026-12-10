@@ -38,5 +38,5 @@ node scripts/provision-default-admin.js
 echo "[container] Initializing hosted trial..."
 node scripts/initialize-hosted-trial.js
 
-echo "[container] Starting Hire Gnome ATS..."
+echo "[container] Starting JobQore..."
 exec "$@"

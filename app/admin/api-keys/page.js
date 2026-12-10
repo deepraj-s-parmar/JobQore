@@ -120,7 +120,7 @@ function ApiKeySettings() {
 			<header className="module-header">
 				<div>
 					<h2>API Keys</h2>
-					<p>Give an external integration access to Hire Gnome.</p>
+					<p>Give an external integration access to JobQore.</p>
 				</div>
 				<Link className="btn-secondary" href="/admin">Back to Admin</Link>
 			</header>
@@ -137,7 +137,7 @@ function ApiKeySettings() {
 						{issued ? (
 							<>
 								<h3>API Key Created</h3>
-								<p className="panel-subtext" role="status">Copy this key now. Hire Gnome only shows it once.</p>
+								<p className="panel-subtext" role="status">Copy this key now. JobQore only shows it once.</p>
 								<CopyField id="issued-api-key" label="API Key" value={issued.token} buttonLabel="Copy Key" />
 								<CopyField id="api-base-url" label="API Base URL" value={baseUrl} buttonLabel="Copy URL" />
 								<p className="panel-subtext">Use the key as a Bearer token in the integration’s Authorization header.</p>
@@ -157,7 +157,7 @@ function ApiKeySettings() {
 												onChange={(event) => setForm({ ...form, label: event.target.value })} />
 										</div>
 										<div className="form-field">
-											<label className="form-label" htmlFor="api-key-account">Hire Gnome Account <span className="form-required">*</span></label>
+											<label className="form-label" htmlFor="api-key-account">JobQore Account <span className="form-required">*</span></label>
 											<select id="api-key-account" value={form.userRecordId} required disabled={busy}
 												onChange={(event) => setForm({ ...form, userRecordId: event.target.value })}>
 												<option value="">Select an account</option>

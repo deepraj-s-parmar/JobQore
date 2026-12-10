@@ -5,8 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { toBooleanFlag } from '@/lib/boolean-flag';
 
 const defaults = {
-	siteName: 'Hire Gnome ATS',
-	logoUrl: '/branding/hire-gnome.png',
+	siteName: 'JobQore',
+	logoUrl: '/branding/jobqore-logo.svg',
 	themeKey: DEFAULT_THEME_KEY,
 	hasCustomLogo: false,
 	careerSiteEnabled: false,

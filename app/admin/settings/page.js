@@ -7,6 +7,7 @@ import AiUsageSettings from '@/app/components/ai-usage-settings';
 import HostedTrialSettings from '@/app/components/hosted-trial-settings';
 import { useConfirmDialog } from '@/app/components/confirm-dialog';
 import FormField from '@/app/components/form-field';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import LoadingIndicator from '@/app/components/loading-indicator';
 import { useToast } from '@/app/components/toast-provider';
 import { DEFAULT_THEME_KEY, THEME_OPTIONS } from '@/lib/theme-options.cjs';
@@ -88,7 +89,7 @@ export default function AdminSettingsPage() {
 	const committedThemeRef = useRef(DEFAULT_THEME_KEY);
 	const [currentBranding, setCurrentBranding] = useState({
 		siteName: '',
-		logoUrl: '/branding/hire-gnome.png',
+		logoUrl: '/branding/jobqore-logo.svg',
 		themeKey: DEFAULT_THEME_KEY,
 		hasCustomLogo: false
 	});
@@ -130,7 +131,7 @@ export default function AdminSettingsPage() {
 			committedThemeRef.current = data.themeKey || DEFAULT_THEME_KEY;
 			setCurrentBranding({
 				siteName: data.siteName || '',
-				logoUrl: data.logoUrl || '/branding/hire-gnome.png',
+				logoUrl: data.logoUrl || '/branding/jobqore-logo.svg',
 				themeKey: data.themeKey || DEFAULT_THEME_KEY,
 				hasCustomLogo: Boolean(data.hasCustomLogo)
 			});
@@ -179,7 +180,7 @@ export default function AdminSettingsPage() {
 	}, []);
 
 	const isS3ObjectStorage = form.objectStorageProvider !== 'local';
-	const displayedLogo = logoPreviewUrl || (form.removeLogo ? '/branding/hire-gnome.png' : currentBranding.logoUrl);
+	const displayedLogo = logoPreviewUrl || (form.removeLogo ? '/branding/jobqore-logo.svg' : currentBranding.logoUrl);
 	const brandingDirty = useMemo(
 		() =>
 			Boolean(logoFile)
@@ -362,7 +363,7 @@ export default function AdminSettingsPage() {
 
 		setCurrentBranding({
 			siteName: data.siteName || form.siteName,
-			logoUrl: data.logoUrl || '/branding/hire-gnome.png',
+			logoUrl: data.logoUrl || '/branding/jobqore-logo.svg',
 			themeKey: data.themeKey || form.themeKey || DEFAULT_THEME_KEY,
 			hasCustomLogo: Boolean(data.hasCustomLogo)
 		});
@@ -381,7 +382,7 @@ export default function AdminSettingsPage() {
 				new CustomEvent('hg:branding-updated', {
 					detail: {
 						siteName: data.siteName || form.siteName,
-						logoUrl: data.logoUrl || '/branding/hire-gnome.png',
+						logoUrl: data.logoUrl || '/branding/jobqore-logo.svg',
 						themeKey: data.themeKey || form.themeKey || DEFAULT_THEME_KEY,
 						careerSiteEnabled: toBooleanFlag(data.careerSiteEnabled, false),
 						clientPortalEnabled: toBooleanFlag(data.clientPortalEnabled, true),
@@ -757,7 +758,16 @@ export default function AdminSettingsPage() {
 
 									<div className="branding-preview-card">
 										<p className="branding-preview-label">Preview</p>
-										<img src={displayedLogo} alt={form.siteName || 'Site logo preview'} className="branding-preview-logo" />
+										{logoPreviewUrl || (currentBranding.hasCustomLogo && !form.removeLogo) ? (
+											<img src={displayedLogo} alt={form.siteName || 'Site logo preview'} className="branding-preview-logo" />
+										) : (
+											<JobQoreLogo
+												siteName={form.siteName || 'JobQore'}
+												hasCustomLogo={false}
+												variant={form.themeKey === 'midnight' ? 'dark' : 'light'}
+												className="branding-preview-logo"
+											/>
+										)}
 									</div>
 								</div>
 								<label className="switch-field">

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" fill="none" role="img" aria-label="JobQore - Find Talent. Build Teams.">
+  <defs>
+    <linearGradient id="jq-light-ring" x1="12" y1="10" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="jq-light-tail" x1="42" y1="42" x2="66" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="10" width="68" height="68" rx="18" fill="#111827"/>
+  <path d="M56.5 40.5C56.5 51.5457 47.5457 60.5 36.5 60.5C25.4543 60.5 16.5 51.5457 16.5 40.5C16.5 29.4543 25.4543 20.5 36.5 20.5C45.55 20.5 53.2 26.52 55.66 34.8" stroke="url(#jq-light-ring)" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="36.5" cy="36" r="5" fill="#06B6D4"/>
+  <path d="M28.8 49C30.1 45.2 33 43.2 36.5 43.2C40 43.2 42.9 45.2 44.2 49" stroke="#F8FAFC" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M44.5 48.5L61.5 65.5" stroke="#111827" stroke-width="11" stroke-linecap="round"/>
+  <path d="M44 48L61 65" stroke="url(#jq-light-tail)" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="58.5" cy="28.5" r="3.4" fill="#06B6D4"/>
+
+  <text x="92" y="49" fill="#111827" font-family="Inter, 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="800" letter-spacing="-0.03em">Job<tspan fill="#6366F1">Q</tspan>ore</text>
+  <text x="93" y="70" fill="#64748B" font-family="Inter, 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="600" letter-spacing="0.06em">FIND TALENT. BUILD TEAMS.</text>
+</svg>

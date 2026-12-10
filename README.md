@@ -1,22 +1,21 @@
-# Hire Gnome ATS
+# JobQore — Find Talent. Build Teams.
 
-![Hire Gnome](https://hiregnome.com/gnome_banner.png?v=2)
+![JobQore Logo](public/branding/jobqore-logo.svg)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
 [![Node](https://img.shields.io/badge/Node-24.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma)](https://www.prisma.io/)
 [![MySQL](https://img.shields.io/badge/MySQL-8+-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 
-Open-source Applicant Tracking System designed for small recruiting teams that want a simple, self-hostable alternative to complex enterprise ATS platforms.
+Modern recruitment SaaS & Applicant Tracking System built for recruiting teams that want clean, fast, self-hostable hiring workflows without enterprise bloat.
 
-Hire Gnome focuses on practical hiring workflows — candidate pipelines, structured evaluation, and lightweight reporting — while remaining easy to deploy, customize, and extend.
+JobQore focuses on practical hiring workflows — candidate pipelines, structured evaluation, client review portals, public career sites, and operational reporting — while remaining easy to deploy, customize, and extend.
 
 Built for teams that want full control of their hiring stack without the cost or complexity of traditional recruiting software.
 
-## Live Demo
-Try the public demo environment: [https://demo.hiregnome.com](https://demo.hiregnome.com)
+## Demo Workspace
 
-When demo mode is enabled, authenticated demo users see a one-time welcome modal with quick guidance. Forwarding a message to `demo@hiregnome.com` triggers the Postmark inbound workflow in the demo environment, but the forwarded message must include an email address that matches an existing candidate or contact record for processing to occur.
+When demo mode is enabled, authenticated demo users see a one-time welcome modal with quick guidance. Forwarding a message to `demo@jobqore.com` triggers the Postmark inbound workflow in the demo environment, but the forwarded message must include an email address that matches an existing candidate or contact record for processing to occur.
 
 ## Table Of Contents
 - [Screenshots](#screenshots)
@@ -35,29 +34,9 @@ When demo mode is enabled, authenticated demo users see a one-time welcome modal
 - [Contributing](#contributing)
 - [Security](#security)
 
-## Screenshots
+## Interface Overview
 
-The default Navy theme, shown with demo data.
-
-![Hire Gnome Dashboard with the 7-Day Activity key and color-coded status badges](https://hiregnome.com/img/navy/01_dashboard.webp?v=5971b41)
-
-<details>
-<summary>Candidate detail and submission timeline</summary>
-
-![Candidate detail with the profile snapshot, next step, and activity workspace](https://hiregnome.com/img/navy/02_candidate.webp)
-
-![Full Submission Detail screen showing the demo email and client feedback on the timeline](https://hiregnome.com/img/navy/04_submission_detail.webp)
-
-</details>
-
-<details>
-<summary>Operational Reports</summary>
-
-![Operational Reports with the Daily Activity key, pipeline totals, and Owner Performance counts](https://hiregnome.com/img/navy/05_reports.webp?v=5971b41)
-
-</details>
-
-[See the full product tour](https://hiregnome.com/#screenshots).
+The default JobQore Indigo & Cyan theme ships out of the box, with full theme preset and logo customization in **Admin Area → System Settings → Branding**.
 
 ## Features
 - Authentication with first-run onboarding
@@ -86,11 +65,11 @@ The default Navy theme, shown with demo data.
 - Candidate and job-order match workspaces (top matches, sortable/paged)
 - Administrator-only audit trails on records plus admin diagnostics
 - Admin diagnostics includes recent inbound email webhook visibility
-- Admin data export module with `JSON`, `NDJSON`, and `ZIP (per-entity)` Hire Gnome output + a Bullhorn API batch ZIP exporter for bounded migration samples
+- Admin data export module with `JSON`, `NDJSON`, and `ZIP (per-entity)` JobQore output + a Bullhorn API batch ZIP exporter for bounded migration samples
 - Admin data import module:
-	- Hire Gnome export re-import (`JSON`, `NDJSON`, `ZIP`)
+	- JobQore export re-import (`JSON`, `NDJSON`, `ZIP`)
 	- Generic CSV migration batches with per-column field mapping (`Clients`, `Contacts`, `Candidates`, `Job Orders`, `Submissions`, `Interviews`, `Placements`)
-	- Restores `customFieldDefinitions` from Hire Gnome exports before importing dependent records
+	- Restores `customFieldDefinitions` from JobQore exports before importing dependent records
 	- Bullhorn CSV migration batches (`Custom Fields`, `Clients`, `Contacts`, `Candidates`, `Job Orders`, `Submissions`, `Interviews`, `Placements`)
 	- Zoho Recruit CSV migration batches (`Clients`, `Contacts`, `Candidates`, `Job Orders`, `Submissions`, `Interviews`, `Placements`)
 	- Built-in CSV template downloads per profile plus auto-mapping suggestions for generic CSV headers
@@ -116,8 +95,7 @@ The default Navy theme, shown with demo data.
 - See [`CHANGELOG.md`](CHANGELOG.md) for dated release notes and daily change summaries.
 
 ## Support
-- Report bugs and request help through [GitHub Issues](https://github.com/Gnorman-Codes/hire-gnome-ats/issues).
-- Paid hands-on help with setup, upgrades, migration, recovery, integrations, and troubleshooting is available by quote. See [support options](https://hiregnome.com/#pricing).
+- Report bugs and request help through your project issue tracker.
 
 ## Quick Start
 
@@ -173,7 +151,7 @@ npx prisma migrate deploy
 
 ## Hosted Docker Deployment
 
-The hosted Compose stack runs one isolated Hire Gnome instance with:
+The hosted Compose stack runs one isolated JobQore instance with:
 - the application,
 - MySQL 8.4,
 - Caddy with automatic HTTPS,
@@ -307,11 +285,11 @@ Submission workflows include a print-friendly `Submission Packet` from submissio
 
 Use `Admin Area > Data Import` for:
 - Source selection:
-	- Hire Gnome export (`JSON`, `NDJSON`, `ZIP`)
+	- JobQore export (`JSON`, `NDJSON`, `ZIP`)
 	- Generic CSV migration batch with field mapping
 	- Bullhorn CSV migration batch
 	- Zoho Recruit CSV batch
-- Hire Gnome import applies `customFieldDefinitions` first, then entity records
+- JobQore import applies `customFieldDefinitions` first, then entity records
 - Entity profile selection for CSV imports
 - Generic CSV batch upload with per-file entity selection, auto-suggested field matches, and ordered apply
 - Bullhorn batch upload with per-file entity review and ordered apply
@@ -320,7 +298,7 @@ Use `Admin Area > Data Import` for:
 - Bullhorn export/import now also carries candidate attachment files, including resumes, inside the ZIP batch when Bullhorn exposes downloadable candidate files
 - Zoho Recruit batch upload with per-file entity review and ordered apply
 - Generic CSV preview now acts as a safety check with per-entity create/update/skip counts, relationship warnings, row-level actions, match-reason visibility, and tabbed inspection before apply
-- Every import source type now includes an in-app sample download link, including ZIP-ready sample batches for Generic CSV, Bullhorn, Zoho Recruit, and Hire Gnome export testing
+- Every import source type now includes an in-app sample download link, including ZIP-ready sample batches for Generic CSV, Bullhorn, Zoho Recruit, and JobQore export testing
 - `docs/import-samples/bullhorn-batch/` contains a clean Bullhorn-style sample batch with `customFieldDefinitions`, the core entity CSVs, note/education/work-history metadata CSVs, and a candidate resume/file payload for ZIP/manual importer demos
 - `docs/import-samples/zoho-recruit-batch/` contains a clean seven-file Zoho Recruit-style sample batch for ZIP/manual importer demos
 - Import preview before apply
@@ -420,9 +398,9 @@ Use `.env` for:
 | `ERROR_ALERT_WEBHOOK_URL` | empty | Webhook endpoint for runtime/API error alerts. |
 | `ERROR_ALERT_MIN_LEVEL` | `error` | Minimum log severity that triggers error webhook alert. |
 | `ERROR_ALERT_COOLDOWN_SECONDS` | `300` | Alert cooldown period to suppress webhook spam. |
-| `ERROR_ALERT_SOURCE` | `hire-gnome-ats` | Source label included in error alert payloads. |
+| `ERROR_ALERT_SOURCE` | `jobqore-ats` | Source label included in error alert payloads. |
 | `HEALTH_ALERT_WEBHOOK_URL` | empty | Webhook endpoint for health-check failures. |
-| `HEALTH_ALERT_SOURCE` | `hire-gnome-ats` | Source label included in health alert payloads. |
+| `HEALTH_ALERT_SOURCE` | `jobqore-ats` | Source label included in health alert payloads. |
 
 #### Papertrail Logging (Optional)
 | Variable | Default | Purpose |
@@ -430,7 +408,7 @@ Use `.env` for:
 | `PAPERTRAIL_HOST` | empty | Papertrail syslog host. When empty, Papertrail shipping is disabled. |
 | `PAPERTRAIL_PORT` | empty | Papertrail UDP syslog port. Required with `PAPERTRAIL_HOST` to enable shipping. |
 | `PAPERTRAIL_MIN_LEVEL` | `info` | Minimum log level forwarded to Papertrail (`debug`, `info`, `warn`, `error`). |
-| `PAPERTRAIL_APP_NAME` | `hire-gnome-ats` | App name tag in Papertrail log lines. |
+| `PAPERTRAIL_APP_NAME` | `jobqore-ats` | App name tag in Papertrail log lines. |
 | `PAPERTRAIL_FACILITY` | `16` | Syslog facility code (`0-23`), defaults to `local0` (`16`). |
 
 #### CI/Preflight Controls
@@ -461,8 +439,8 @@ Use `.env` for:
 | `BOOTSTRAP_ADMIN_LAST_NAME` | `Administrator` | Last name for bootstrap-provisioned admin. |
 | `BOOTSTRAP_ADMIN_EMAIL` | empty | Email for bootstrap-provisioned admin (required when enabled). |
 | `BOOTSTRAP_ADMIN_PASSWORD` | empty | Password for bootstrap-provisioned admin (required when enabled, min 8 chars). |
-| `BOOTSTRAP_SITE_NAME` | `Hire Gnome ATS` | Initial site name created with a bootstrap-provisioned administrator. |
-| `BOOTSTRAP_THEME_KEY` | `navy` | Initial theme created with a bootstrap-provisioned administrator. |
+| `BOOTSTRAP_SITE_NAME` | `JobQore` | Initial site name created with a bootstrap-provisioned administrator. |
+| `BOOTSTRAP_THEME_KEY` | `jobqore` | Initial theme created with a bootstrap-provisioned administrator. |
 | `HOSTED_CONFIG_FILE` | empty | Optional versioned hosted-instance JSON reconciled during container startup. |
 | `HOSTED_MANAGED_INTEGRATIONS` | `false` | Hides provider-owned SMTP, OpenAI, Google Maps, and object-storage configuration from tenant administrators and blocks API updates. Generated hosted environments set this to `true`. |
 
@@ -522,7 +500,7 @@ All Node operational scripts in `scripts/` auto-load `.env` (and `.env.local` if
 - Runbook: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
 - Health endpoint: `GET /api/health`
 - Admin diagnostics: `Admin Area > System Settings > System Diagnostics`
-- Data export: `Admin Area > Data Export` (or `GET /api/admin/data-export` for Hire Gnome snapshots, `POST /api/admin/bullhorn-export-jobs` to queue a Bullhorn export job, `GET /api/admin/bullhorn-export-jobs` to poll job status, `PATCH /api/admin/bullhorn-export-jobs/[recordId]` to cancel a queued/running Bullhorn export job, `DELETE /api/admin/bullhorn-export-jobs/[recordId]` to remove a completed, cancelled, or failed Bullhorn export job)
+- Data export: `Admin Area > Data Export` (or `GET /api/admin/data-export` for JobQore snapshots, `POST /api/admin/bullhorn-export-jobs` to queue a Bullhorn export job, `GET /api/admin/bullhorn-export-jobs` to poll job status, `PATCH /api/admin/bullhorn-export-jobs/[recordId]` to cancel a queued/running Bullhorn export job, `DELETE /api/admin/bullhorn-export-jobs/[recordId]` to remove a completed, cancelled, or failed Bullhorn export job)
 - Data import: `Admin Area > Data Import` (or `POST /api/admin/data-import`)
 - Client review portal management: `Job Order Detail > Actions > Client Review Portal`
 
@@ -553,7 +531,7 @@ Kanban status update endpoints:
 - `PATCH /api/candidates/[id]/status` with `{ "status": "...", "reason": "..." }`
 - `PATCH /api/job-orders/[id]/status` with `{ "status": "open|on_hold|closed" }`
 
-Hire Gnome export/import coverage:
+JobQore export/import coverage:
 - Export includes `customFieldDefinitions`, core entities, and related child records.
 - Import upserts `customFieldDefinitions` by `recordId` or `(moduleKey, fieldKey)` before entity rows.
 - Import applies `customFields` payload values on supported entities, including Submissions, Interviews, and Placements.
@@ -574,7 +552,7 @@ Demo instance reset behavior:
 	- run `npm run demo:reset:loop` (uses `DEMO_RESET_INTERVAL_MINUTES`), or
 	- schedule `npm run demo:reset` with cron/systemd (for example every 6 hours).
 
-### Hire Gnome API for third-party integrations
+### JobQore API for third-party integrations
 
 Use `/api/v1` to list, read, create, and update clients, contacts, candidates,
 job orders, and submissions. Records have stable IDs, and candidate upsert
@@ -593,20 +571,20 @@ and [Postman collection](docs/integration-api-v1.postman_collection.json).
 
 ### Closer Gnome integration
 
-In Hire Gnome, open **Admin Area → Closer Gnome** and choose the integration
+In JobQore, open **Admin Area → Closer Gnome** and choose the integration
 account. An active director is limited to their division; a recruiter is also
 subject to ownership rules. The dedicated service account can access all
 divisions. Generate a connection token and copy the address and token into
-**Admin → Hire Gnome Connection** in Closer Gnome. Linked recruiters retain
+**Admin → JobQore Connection** in Closer Gnome. Linked recruiters retain
 their own record access. Turn on
-**Allow Closer Gnome to sync changes to Hire Gnome** in Hire Gnome to enable
+**Allow Closer Gnome to sync changes to JobQore** in JobQore to enable
 handoff and sync writes. For linked-account sign-in, enter the exact callback
 URL shown in Closer.
 
-After marking an opportunity **Agreement Signed**, select **Send to Hire
-Gnome** in Closer and choose which contacts to include. **Open New Hire Gnome
+After marking an opportunity **Agreement Signed**, select **Send to JobQore**
+in Closer and choose which contacts to include. **Open New JobQore
 Job Order** then preselects the client and, when linked, the primary contact.
-The recruiter saves the job order in Hire Gnome.
+The recruiter saves the job order in JobQore.
 
 The Closer Gnome connection uses its own token and endpoints under
 `/api/integrations/v1`. Saved Admin settings take precedence over environment
@@ -646,15 +624,15 @@ or replaced promptly.
   to its company. Stable activity identifiers prevent duplicate notes on retry.
   Closer edits and deletes reconcile only the linked copies identified by those
   IDs, including the old contact copy when an activity is reassigned. Use **Edit**
-  or **Delete** on a synced note in Hire Gnome to send the change back to Closer
+  or **Delete** on a synced note in JobQore to send the change back to Closer
   and to the other copy. Both apps need the two-way activity sync update.
-- `GET /api/integrations/v1/activity?companyRef=<recordId>` returns native Hire
-  Gnome company notes. Include `contactRef` for notes on a contact at that
+- `GET /api/integrations/v1/activity?companyRef=<recordId>` returns native JobQore
+  company notes. Include `contactRef` for notes on a contact at that
   company and `before` for older notes. Reads use the same role and division
   scope. Notes copied from Closer are excluded. With integration writes enabled,
   Closer can edit or delete a native note by sending its parent, ID, and
   last-seen update timestamp to the activity endpoint. The change is recorded
-  in the Hire Gnome audit log.
+  in the JobQore audit log.
 - `POST /api/integrations/v1/details` reads shared fields for linked companies
   and contacts. With integration writes enabled, it applies changes only
   where the current field still matches the caller's previous value. Writes
@@ -664,11 +642,11 @@ or replaced promptly.
   when creating records. Existing company and contact owners are preserved.
   The integration returns each eligible user's role and division. Closer can
   send a linked `viewerRef` when looking up companies, contacts, or notes, and
-  when handing off records. Hire Gnome applies both the viewer's and the
+  when handing off records. JobQore applies both the viewer's and the
   integration account's scopes.
 - Linked-account sign-in requires the Closer SSO code migration. For
   environment-based setup, set `COMPANY_INTEGRATION_SSO_REDIRECT_URI` to the
-  exact `/login/hire-gnome/callback` URL shown in Closer. Hire Gnome checks the
+  exact `/login/hire-gnome/callback` URL shown in Closer. JobQore checks the
   signed-in user and issues a short-lived, single-use code for Closer's server
   to exchange.
 

@@ -36,9 +36,9 @@ model Division {
 model SystemSetting {
 	id                Int      @id @default(autoincrement())
 	recordId          String   @unique
-	siteName          String   @default("Hire Gnome ATS")
-	siteTitle         String   @default("Hire Gnome ATS")
-	themeKey          String   @default("navy")
+	siteName          String   @default("JobQore")
+	siteTitle         String   @default("JobQore")
+	themeKey          String   @default("jobqore")
 	careerSiteEnabled Boolean  @default(false)
 	clientPortalEnabled Boolean @default(true)
 	careerHeroTitle   String?  @db.Text

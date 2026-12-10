@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Hire Gnome Phase 1 API",
+    "name": "JobQore Phase 1 API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Set baseUrl and apiKey in your active Postman environment. Create a Read and Write key for the full workflow. List Records also works with a Read Only key. Each full run writes fictional sample records."
   },

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import FormField from '@/app/components/form-field';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import { useToast } from '@/app/components/toast-provider';
 import useSystemBranding from '@/app/hooks/use-system-branding';
 
@@ -87,10 +88,16 @@ function LoginPageContent() {
 					className={branding.hasCustomLogo ? 'auth-brand-link' : 'auth-brand-link brand-plaque'}
 					aria-label={`${branding.siteName} home`}
 				>
-					<img src={branding.logoUrl} alt={branding.siteName} className="auth-brand-logo" />
+					<JobQoreLogo
+						siteName={branding.siteName}
+						logoUrl={branding.logoUrl}
+						hasCustomLogo={branding.hasCustomLogo}
+						variant="light"
+						className="auth-brand-logo"
+					/>
 				</Link>
-				<h1>Sign In</h1>
-				<p className="auth-subtitle">Use your user email and password to access {branding.siteName}.</p>
+				<h1>Sign in to {branding.siteName}</h1>
+				<p className="auth-subtitle">Enter your workspace credentials to access your recruitment pipeline.</p>
 				{demoMode && demoAccounts.length > 0 ? (
 					<div className="auth-demo-credentials">
 						<p className="auth-demo-title">Demo Credentials</p>
@@ -130,6 +137,10 @@ function LoginPageContent() {
 					<Link href="/forgot-password" className="auth-link">
 						Forgot password?
 					</Link>
+				</div>
+				<div className="jq-auth-footer">
+					<span>{branding.siteName} Recruitment Platform</span>
+					<span>Find Talent. Build Teams.</span>
 				</div>
 			</article>
 		</section>

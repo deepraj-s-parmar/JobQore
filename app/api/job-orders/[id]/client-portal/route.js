@@ -142,7 +142,6 @@ function getClientPortalEmailPalette(themeKey) {
 				infoInk: '#304965'
 			};
 		case 'classic_blue':
-		default:
 			return {
 				shellBg: '#eef3f8',
 				cardBg: '#ffffff',
@@ -160,11 +159,30 @@ function getClientPortalEmailPalette(themeKey) {
 				infoBorder: '#c7d9ef',
 				infoInk: '#2d466d'
 			};
+		case 'jobqore':
+		default:
+			return {
+				shellBg: '#F8FAFC',
+				cardBg: '#FFFFFF',
+				cardBorder: '#E2E8F0',
+				headerGradient: 'linear-gradient(135deg,#111827 0%,#312E81 60%,#4F46E5 100%)',
+				headerInk: '#F8FAFC',
+				headerMuted: '#E0E7FF',
+				kickerInk: '#22D3EE',
+				bodyInk: '#111827',
+				mutedInk: '#64748B',
+				linkInk: '#6366F1',
+				ctaBg: '#6366F1',
+				ctaInk: '#FFFFFF',
+				infoBg: '#EEF2FF',
+				infoBorder: '#C7D2FE',
+				infoInk: '#312E81'
+			};
 	}
 }
 
 function buildClientPortalInviteEmail({ siteName, logoUrl, hasCustomLogo, themeKey, jobOrderTitle, clientName, contactName, portalUrl }) {
-	const safeSiteName = String(siteName || 'Hire Gnome ATS').trim() || 'Hire Gnome ATS';
+	const safeSiteName = String(siteName || 'JobQore').trim() || 'JobQore';
 	const safeJobOrderTitle = String(jobOrderTitle || 'Job Order').trim() || 'Job Order';
 	const safeClientName = String(clientName || '').trim();
 	const safeContactName = String(contactName || 'there').trim() || 'there';

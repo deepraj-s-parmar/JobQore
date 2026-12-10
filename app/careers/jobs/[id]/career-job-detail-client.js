@@ -79,21 +79,29 @@ function formatDate(value) {
 	if (!value) return '-';
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return '-';
-	return date.toLocaleDateString(undefined, {
+	return date.toLocaleDateString('en-US', {
 		month: 'short',
 		day: 'numeric',
-		year: 'numeric'
+		year: 'numeric',
+		timeZone: 'UTC'
 	});
 }
 
 export default function CareerJobDetailClient({ job }) {
 	const toast = useToast();
-	const [form, setForm] = useState(loadStoredApplyForm);
+	const [form, setForm] = useState(initialForm);
+	const [hasLoadedDraft, setHasLoadedDraft] = useState(false);
 	const [startedAtMs, setStartedAtMs] = useState(() => String(Date.now()));
 	const [resumeFile, setResumeFile] = useState(null);
 	const [resumeInputKey, setResumeInputKey] = useState(0);
 	const [submitState, setSubmitState] = useState({ submitting: false });
 	const hasValidLinkedinUrl = isValidOptionalHttpUrl(form.linkedinUrl);
+
+	useEffect(() => {
+		const stored = loadStoredApplyForm();
+		setForm(stored);
+		setHasLoadedDraft(true);
+	}, []);
 
 	const canSubmit = useMemo(
 		() =>
@@ -111,7 +119,7 @@ export default function CareerJobDetailClient({ job }) {
 	);
 
 	useEffect(() => {
-		if (typeof window === 'undefined') return;
+		if (!hasLoadedDraft || typeof window === 'undefined') return;
 		try {
 			window.sessionStorage.setItem(
 				CAREER_APPLY_SESSION_KEY,
@@ -386,6 +394,17 @@ export default function CareerJobDetailClient({ job }) {
 					</form>
 				</aside>
 			</div>
+
+			<footer className="jq-careers-footer">
+				<p>
+					<strong>JobQore</strong> · Find Talent. Build Teams.
+				</p>
+				<div className="jq-careers-footer-links">
+					<Link href="/careers">All Openings</Link>
+					<Link href="/careers?quick=remote">Remote</Link>
+					<Link href="/careers?quick=new_week">New This Week</Link>
+				</div>
+			</footer>
 		</section>
 	);
 }

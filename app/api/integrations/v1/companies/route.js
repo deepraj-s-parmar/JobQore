@@ -29,7 +29,7 @@ export async function GET(request) {
 	if (user instanceof Response) return user;
 	const params = request.nextUrl.searchParams;
 	const viewer = await integrationSubject(prisma, user, params.get('viewerRef'));
-	if (!viewer) return error('Hire Gnome user is unavailable.', 403);
+	if (!viewer) return error('JobQore user is unavailable.', 403);
 	const scope = addScopeToWhere(getEntityScope(viewer), getEntityScope(user));
 	const recordId = params.get('recordId')?.trim() || '';
 	const query = params.get('q')?.trim() || '';
@@ -140,7 +140,7 @@ export async function POST(request) {
 	const actor = await authorize(request);
 	if (actor instanceof Response) return actor;
 	if (!actor.writesEnabled) {
-		return error('Company handoff is disabled on this Hire Gnome install.', 403);
+		return error('Company handoff is disabled on this JobQore install.', 403);
 	}
 	try {
 		const parsed = handoffInput.safeParse(await parseJsonBody(request));
@@ -149,14 +149,14 @@ export async function POST(request) {
 		const result = await prisma.$transaction(async (tx) => {
 			const user = await integrationSubject(tx, actor, input.viewerRef);
 			if (!user || (user.role !== 'ADMINISTRATOR' && !user.divisionId)) {
-				throw new HandoffError('The Hire Gnome user needs access to a division to hand off companies.', 403);
+				throw new HandoffError('The JobQore user needs access to a division to hand off companies.', 403);
 			}
 			const scope = addScopeToWhere(getEntityScope(user), getEntityScope(actor));
 			const owner = input.ownerRef ? await tx.user.findFirst({
 				where: { AND: [assignableIntegrationUsers(user), assignableIntegrationUsers(actor)], recordId: input.ownerRef },
 				select: { id: true, divisionId: true }
 			}) : user;
-			if (!owner) throw new HandoffError('The mapped opportunity owner is unavailable in Hire Gnome.', 403);
+			if (!owner) throw new HandoffError('The mapped opportunity owner is unavailable in JobQore.', 403);
 			const ownerId = !input.ownerRef && user.serviceKey === closerServiceKey ? null : owner.id;
 			const generatedRef = handoffRecordId('CLI', input.ref);
 			const recordId = input.hireRef || generatedRef;
@@ -165,9 +165,9 @@ export async function POST(request) {
 				select: { ...companyFields, divisionId: true }
 			});
 			if (!company) {
-				if (input.hireRef) throw new HandoffError('The linked Hire Gnome company is unavailable.');
+				if (input.hireRef) throw new HandoffError('The linked JobQore company is unavailable.');
 				const sameName = await tx.client.findFirst({ where: addScopeToWhere({ name: input.name }, scope), select: { id: true } });
-				if (sameName) throw new HandoffError('This company already exists in Hire Gnome. Link it using Find in Hire Gnome before sending.');
+				if (sameName) throw new HandoffError('This company already exists in JobQore. Link it using Find in JobQore before sending.');
 				const client = clientSchema.safeParse({
 					name: input.name, status: 'Active', industry: input.industry || undefined,
 					city: input.city || undefined, state: input.state || undefined, zipCode: input.zipCode,
@@ -191,7 +191,7 @@ export async function POST(request) {
 			}
 
 			if (input.contactsOnly && await tx.archivedEntity.findFirst({ where: { entityType: 'CLIENT', entityId: company.id }, select: { entityId: true } })) {
-				throw new HandoffError('The linked Hire Gnome company is unavailable.', 404);
+				throw new HandoffError('The linked JobQore company is unavailable.', 404);
 			}
 
 			const contacts = [];
@@ -202,12 +202,12 @@ export async function POST(request) {
 					where: addScopeToWhere({ clientId: company.id, recordId: person.hireRef || generatedContactRef }, scope),
 					select: contactFields
 				});
-				if (!contact && person.hireRef) throw new HandoffError('A linked Hire Gnome contact is unavailable.');
+				if (!contact && person.hireRef) throw new HandoffError('A linked JobQore contact is unavailable.');
 				if (!contact && person.email) {
 					const matches = await tx.contact.findMany({
 						where: addScopeToWhere({ clientId: company.id, email: person.email }, scope), take: 2, select: contactFields
 					});
-					if (matches.length > 1) throw new HandoffError('More than one Hire Gnome contact matches the selected email.');
+					if (matches.length > 1) throw new HandoffError('More than one JobQore contact matches the selected email.');
 					contact = matches[0];
 				}
 				if (!contact) {
@@ -218,12 +218,12 @@ export async function POST(request) {
 					if (!contactData.success) {
 						throw new HandoffError(`Add a valid email and phone for ${person.firstName} ${person.lastName}, or leave them out of the handoff.`, 422);
 					}
-					if (!company.divisionId) throw new HandoffError('Assign the Hire Gnome company to a division before sending new contacts.', 422);
+					if (!company.divisionId) throw new HandoffError('Assign the JobQore company to a division before sending new contacts.', 422);
 					if (user.role !== 'ADMINISTRATOR' && user.divisionId !== company.divisionId) {
 						throw new HandoffError('The integration user must belong to the company division to send new contacts.', 403);
 					}
 					if (owner.divisionId && owner.divisionId !== company.divisionId) {
-						throw new HandoffError('The mapped opportunity owner belongs to a different Hire Gnome division.', 409);
+						throw new HandoffError('The mapped opportunity owner belongs to a different JobQore division.', 409);
 					}
 					contact = await tx.contact.create({
 						data: {
@@ -235,9 +235,9 @@ export async function POST(request) {
 					await audit(tx, user, 'CONTACT', contact.id, 'CREATE');
 				}
 				if (input.contactsOnly && await tx.archivedEntity.findFirst({ where: { entityType: 'CONTACT', entityId: contact.id }, select: { entityId: true } })) {
-					throw new HandoffError('A matching Hire Gnome contact is archived. Restore it before reconciling.', 409);
+					throw new HandoffError('A matching JobQore contact is archived. Restore it before reconciling.', 409);
 				}
-				if (contactIds.has(contact.id)) throw new HandoffError('Two selected contacts match the same Hire Gnome contact.');
+				if (contactIds.has(contact.id)) throw new HandoffError('Two selected contacts match the same JobQore contact.');
 				contactIds.add(contact.id);
 				contacts.push({ ...contact, sourceRef: person.ref });
 			}
@@ -249,6 +249,6 @@ export async function POST(request) {
 		if (failure instanceof ValidationError || failure instanceof HandoffError) return error(failure.message, failure.status ?? 400);
 		if (failure.code === 'P2002' || failure.code === 'P2034') return error('A concurrent handoff changed the records. Retry the handoff.', 409);
 		console.error('Company handoff failed.', failure.code || failure.name);
-		return error('Hire Gnome could not complete the handoff.', 500);
+		return error('JobQore could not complete the handoff.', 500);
 	}
 }

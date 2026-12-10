@@ -56,7 +56,7 @@ Operational purge:
 
 ## Data Import
 Supports:
-- Hire Gnome exports
+- JobQore exports
 - Generic CSV migration batches with per-column field mapping
 - Bullhorn CSV migration batches
 - Zoho Recruit CSV migration batches
@@ -109,7 +109,7 @@ Sample files:
 - `docs/import-samples/zoho-recruit-batch/`
 - Includes a clean seven-file Zoho Recruit-style batch for ZIP/manual batch testing across clients, contacts, candidates, job orders, submissions, interviews, and placements.
 - `docs/import-samples/hire-gnome-export/`
-- Includes a sample Hire Gnome export ZIP payload for testing the native import path.
+- Includes a sample JobQore export ZIP payload for testing the native import path.
 
 UI support:
 - Each import source type includes a direct sample download link in the upload area.
@@ -186,13 +186,13 @@ Admins can define additional fields for:
 ## Closer Gnome
 
 In **Admin Area → Closer Gnome**, choose the integration account, select **Generate Token**, and copy the address
-and token into **Admin → Hire Gnome Connection** in Closer. Select **Save
+and token into **Admin → JobQore Connection** in Closer. Select **Save
 Connection**, then **Test Connection** in Closer. Enable **Allow Closer Gnome to
-sync changes to Hire Gnome** in Hire Gnome for deal handoff and two-way sync.
+sync changes to JobQore** in JobQore for deal handoff and two-way sync.
 For linked sign-in, paste the callback URL shown in Closer into **Sign-in
-callback URL** in Hire Gnome and save.
+callback URL** in JobQore and save.
 
-Hire Gnome shows the connection token once. **Replace Token** invalidates the
+JobQore shows the connection token once. **Replace Token** invalidates the
 current token immediately while preserving the selected account, so copy the replacement into Closer to reconnect.
 The selected director or recruiter is limited by their division and ownership scope;
 the dedicated service account has access across divisions. A managed restricted token

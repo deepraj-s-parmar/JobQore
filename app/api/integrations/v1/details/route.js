@@ -96,6 +96,6 @@ export async function POST(request) {
 		if (failure instanceof ValidationError) return integrationError(failure.message, 400);
 		if (failure.code === 'P2034') return integrationError('Details changed during sync. Retry shortly.', 409);
 		console.error('Details sync failed.', failure.code || failure.name);
-		return integrationError('Hire Gnome could not sync record details.', 500);
+		return integrationError('JobQore could not sync record details.', 500);
 	}
 }

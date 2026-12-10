@@ -83,7 +83,7 @@ export async function generateMetadata({ params }) {
 	const resolvedParams = await params;
 	const jobId = parseJobId(resolvedParams);
 	const branding = await getSystemBranding();
-	const siteName = String(branding?.siteName || 'Hire Gnome ATS').trim() || 'Hire Gnome ATS';
+	const siteName = String(branding?.siteName || 'JobQore').trim() || 'JobQore';
 	if (!branding?.careerSiteEnabled) {
 		return {
 			title: `${siteName} Careers`,
@@ -151,7 +151,7 @@ export default async function CareerJobDetailPage({ params }) {
 		notFound();
 	}
 
-	const siteName = String(branding?.siteName || 'Hire Gnome ATS').trim() || 'Hire Gnome ATS';
+	const siteName = String(branding?.siteName || 'JobQore').trim() || 'JobQore';
 	const baseUrl = getPublicAppBaseUrl();
 	const structuredData = buildJobPostingStructuredData({
 		baseUrl,

@@ -1,6 +1,6 @@
 {
-	"name": "Hire Gnome ATS",
-	"short_name": "Hire Gnome",
+	"name": "JobQore",
+	"short_name": "JobQore",
 	"icons": [
 		{
 			"src": "/web-app-manifest-192x192.png",
@@ -15,8 +15,8 @@
 			"purpose": "maskable"
 		}
 	],
-	"theme_color": "#0f3a68",
-	"background_color": "#e8edf3",
+	"theme_color": "#6366F1",
+	"background_color": "#F8FAFC",
 	"display": "standalone",
 	"start_url": "/",
 	"scope": "/"

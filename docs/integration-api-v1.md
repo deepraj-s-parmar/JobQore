@@ -1,6 +1,6 @@
-# Hire Gnome Integration API v1
+# JobQore Integration API v1
 
-Add `/api/v1` to the URL you use to open Hire Gnome. For example, if your
+Add `/api/v1` to the URL you use to open JobQore. For example, if your
 installation is at `https://ats.example.com`, your API base URL is
 `https://ats.example.com/api/v1`.
 Use a dedicated credential for each integration. The browser API and the
@@ -8,10 +8,10 @@ Closer Gnome connection have separate authentication.
 
 ## Manage API keys
 
-Sign in to your Hire Gnome installation as an administrator and open **Admin Area → API Keys**. Name the key, select the director
+Sign in to your JobQore installation as an administrator and open **Admin Area → API Keys**. Name the key, select the director
 or recruiter account it should use, then choose **Read Only** or **Read and Write**.
 Select **Create Key** and copy the API key and base URL into your integration.
-Store the key in your integration’s secret store. Hire Gnome shows it once.
+Store the key in your integration’s secret store. JobQore shows it once.
 
 To replace a key, create a new one and confirm it works in your integration
 before selecting **Revoke Key** beside the old key.
@@ -109,7 +109,7 @@ Use GET and POST on `/candidates/{recordId}/notes`, `/contacts/{recordId}/notes`
 or `/clients/{recordId}/notes`. A POST with `{"content":"Followed up about the role."}`
 creates a manual note in the same timeline the recruiter sees. GET returns newest notes
 first and accepts `limit` and `cursor`. Notes on linked clients and contacts are available
-in Closer Gnome through its existing Hire Gnome notes view.
+in Closer Gnome through its existing JobQore notes view.
 Notes also accept inclusive `updatedSince` timestamps with a timezone; retain
 the same filter across pages. Overlap polling windows and deduplicate by ID:
 lists are not snapshots and do not include deletion events.
@@ -134,7 +134,7 @@ the same bearer key. Both endpoints apply the candidate's normal record scope.
 The full administrator export is deliberately separate from division-scoped
 API keys. To enable it, set `DATA_EXPORT_API_TOKEN` to 64 random hexadecimal
 characters (for example, generate them with `openssl rand -hex 32`) in the
-server environment, then restart Hire Gnome. `GET /api/v1/export` accepts that
+server environment, then restart JobQore. `GET /api/v1/export` accepts that
 value in `Authorization: Bearer ...` and supports the same `format`,
 `dateFrom`, `dateTo`, `includeAuditLogs`, and `includeApiErrorLogs` options as
 the administrator export. This token grants access to the entire installation;

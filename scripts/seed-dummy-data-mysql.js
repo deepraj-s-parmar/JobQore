@@ -13,7 +13,7 @@ const { buildPublicJobDescription } = require('./demo-job-description');
 const PERSON_EMAIL_DOMAIN = 'demoats.com';
 const DIVISION_PREFIX = 'HG Demo - ';
 const CLIENT_PREFIX = 'HG Demo Client ';
-const DEMO_SITE_NAME = 'Hire Gnome ATS';
+const DEMO_SITE_NAME = 'JobQore';
 
 const SOURCE_OPTIONS = [
 	'CareerBuilder',

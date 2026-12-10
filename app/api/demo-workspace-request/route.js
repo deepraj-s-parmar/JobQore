@@ -63,7 +63,7 @@ async function postDemoWorkspaceRequestHandler(req) {
 		body: JSON.stringify({
 			form_name: 'Demo Contact Request',
 			request_type: 'Demo Contact Request',
-			source: 'Hire Gnome Public Demo',
+			source: 'JobQore Public Demo',
 			first_name: parsed.data.firstName,
 			last_name: parsed.data.lastName,
 			email: parsed.data.workEmail,

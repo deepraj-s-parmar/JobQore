@@ -72,6 +72,7 @@ export default function ErrorStatePage({
 							width={1536}
 							height={1024}
 							priority
+							unoptimized
 							className="error-state-image"
 						/>
 					</div>

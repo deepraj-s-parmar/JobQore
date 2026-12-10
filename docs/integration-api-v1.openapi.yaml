@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Hire Gnome Integration API
+  title: JobQore Integration API
   version: 1.0.0
   description: Opt-in, division-scoped integration API. See integration-api-v1.md for setup and request semantics.
 servers:

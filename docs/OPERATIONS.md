@@ -131,7 +131,7 @@ npm run health -- http://localhost:3000/api/health --alert-webhook "https://exam
 
 Env:
 - `HEALTH_ALERT_WEBHOOK_URL`
-- `HEALTH_ALERT_SOURCE` (default: `hire-gnome-ats`)
+- `HEALTH_ALERT_SOURCE` (default: `jobqore-ats`)
 
 ## 4.1) API Trace Headers
 
@@ -150,7 +150,7 @@ Env:
 - `ERROR_ALERT_WEBHOOK_URL`
 - `ERROR_ALERT_MIN_LEVEL` (default: `error`)
 - `ERROR_ALERT_COOLDOWN_SECONDS` (default: `300`)
-- `ERROR_ALERT_SOURCE` (default: `hire-gnome-ats`)
+- `ERROR_ALERT_SOURCE` (default: `jobqore-ats`)
 
 Recommended:
 - Use an incident channel webhook (PagerDuty/Opsgenie/Slack middleware).
@@ -167,7 +167,7 @@ Enable by setting:
 
 Optional:
 - `PAPERTRAIL_MIN_LEVEL` (`debug|info|warn|error`, default `info`)
-- `PAPERTRAIL_APP_NAME` (default `hire-gnome-ats`)
+- `PAPERTRAIL_APP_NAME` (default `jobqore-ats`)
 - `PAPERTRAIL_FACILITY` (`0-23`, default `16` / `local0`)
 
 If `PAPERTRAIL_HOST` or `PAPERTRAIL_PORT` is missing, shipping is disabled and logs remain local to stdout/stderr only.

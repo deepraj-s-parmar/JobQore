@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none" role="img" aria-label="JobQore 500 illustration">
+  <rect width="640" height="420" rx="24" fill="#F8FAFC"/>
+  <circle cx="320" cy="210" r="145" fill="#EEF2FF"/>
+  <rect x="164" y="128" width="312" height="164" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="188" y="152" width="264" height="32" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <circle cx="208" cy="168" r="5" fill="#10B981"/>
+  <rect x="224" y="164" width="120" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="188" y="196" width="264" height="32" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+  <circle cx="208" cy="212" r="5" fill="#EF4444"/>
+  <rect x="224" y="208" width="146" height="8" rx="4" fill="#FCA5A5"/>
+  <rect x="188" y="240" width="264" height="32" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <circle cx="208" cy="256" r="5" fill="#F59E0B"/>
+  <rect x="224" y="252" width="96" height="8" rx="4" fill="#CBD5E1"/>
+  <circle cx="476" cy="126" r="24" fill="#111827"/>
+  <path d="M476 116V128" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="476" cy="136" r="2.5" fill="#F59E0B"/>
+</svg>

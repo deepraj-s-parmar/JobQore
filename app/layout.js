@@ -11,10 +11,23 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
 	const branding = await getSystemBranding();
 	const baseUrl = getPublicAppBaseUrl();
+	const siteName = String(branding?.siteName || '').trim() || DEFAULT_SITE_NAME;
+	const description = `${siteName} Recruitment Platform — Find Talent. Build Teams.`;
 	return {
-		title: String(branding?.siteName || '').trim() || DEFAULT_SITE_NAME,
+		title: siteName,
 		metadataBase: new URL(baseUrl),
-		description: 'Recruiting ATS built with Next.js + MySQL',
+		description,
+		openGraph: {
+			title: siteName,
+			description,
+			siteName,
+			type: 'website'
+		},
+		twitter: {
+			card: 'summary',
+			title: siteName,
+			description
+		},
 		manifest: '/site.webmanifest',
 		icons: {
 			icon: [

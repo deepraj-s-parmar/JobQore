@@ -29,7 +29,7 @@ function run() {
 
 	const domain = requireArgument('domain').toLowerCase();
 	const adminEmail = requireArgument('admin-email').toLowerCase();
-	const siteName = readArgument('site-name', 'Hire Gnome ATS');
+	const siteName = readArgument('site-name', 'JobQore');
 	const trialDays = Number(readArgument('trial-days', '0'));
 	if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > 3650) throw new Error('--trial-days must be an integer from 0 to 3650.');
 	const adminPassword = randomSecret(12);

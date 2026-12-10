@@ -31,10 +31,11 @@ function formatDate(value) {
 	if (!value) return 'Recently posted';
 	const parsed = new Date(value);
 	if (Number.isNaN(parsed.getTime())) return 'Recently posted';
-	return parsed.toLocaleDateString(undefined, {
+	return parsed.toLocaleDateString('en-US', {
 		month: 'short',
 		day: 'numeric',
-		year: 'numeric'
+		year: 'numeric',
+		timeZone: 'UTC'
 	});
 }
 
@@ -140,7 +141,7 @@ function matchesQuickPreset(job, quickPreset) {
 }
 
 export default function CareersPageClient({
-	siteName = 'Hire Gnome ATS',
+	siteName = 'JobQore',
 	initialJobs = [],
 	heroTitle = 'Find your next placement opportunity.',
 	heroBody = 'Explore active roles across healthcare, technology, and professional services. Apply directly through the listing in under two minutes.'
@@ -151,6 +152,7 @@ export default function CareersPageClient({
 	const [query, setQuery] = useState('');
 	const [locationFilter, setLocationFilter] = useState('all');
 	const [employmentTypeFilter, setEmploymentTypeFilter] = useState('all');
+	const [categoryFilter, setCategoryFilter] = useState('all');
 	const [currentPage, setCurrentPage] = useState(1);
 	const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
@@ -162,22 +164,29 @@ export default function CareersPageClient({
 		() => [...new Set(jobs.map((job) => job.employmentType).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
 		[jobs]
 	);
+	const categoryOptions = useMemo(
+		() => [...new Set(jobs.map((job) => job.client?.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+		[jobs]
+	);
+	const featuredJobs = useMemo(() => jobs.slice(0, 3), [jobs]);
 
 	const filteredJobs = useMemo(() => {
 		const q = query.trim().toLowerCase();
 		return jobs.filter((job) => {
 			const matchesQuery =
 				!q ||
-				`${job.title} ${job.client?.name || ''} ${job.location || ''} ${job.employmentType || ''} ${job.teaser || ''}`
+				`${job.title} ${job.client?.name || ''} ${job.client?.industry || ''} ${job.location || ''} ${job.employmentType || ''} ${job.teaser || ''}`
 					.toLowerCase()
 					.includes(q);
 			const matchesLocation = locationFilter === 'all' || job.location === locationFilter;
 			const matchesEmploymentType =
 				employmentTypeFilter === 'all' || job.employmentType === employmentTypeFilter;
+			const matchesCategory =
+				categoryFilter === 'all' || job.client?.industry === categoryFilter;
 			const matchesQuick = matchesQuickPreset(job, quickPreset);
-			return matchesQuery && matchesLocation && matchesEmploymentType && matchesQuick;
+			return matchesQuery && matchesLocation && matchesEmploymentType && matchesCategory && matchesQuick;
 		});
-	}, [jobs, query, locationFilter, employmentTypeFilter, quickPreset]);
+	}, [jobs, query, locationFilter, employmentTypeFilter, categoryFilter, quickPreset]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
@@ -189,7 +198,7 @@ export default function CareersPageClient({
 
 	useEffect(() => {
 		setCurrentPage(1);
-	}, [query, locationFilter, employmentTypeFilter, quickPreset]);
+	}, [query, locationFilter, employmentTypeFilter, categoryFilter, quickPreset]);
 
 	const totalRows = filteredJobs.length;
 	const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -228,7 +237,7 @@ export default function CareersPageClient({
 		<section className="careers-page">
 			<header className="careers-hero">
 				<div className="careers-hero-copy">
-					<p className="careers-eyebrow">{siteName} Careers</p>
+					<p className="careers-eyebrow">{siteName} Careers · Find Talent. Build Teams.</p>
 					<h1>{heroTitle}</h1>
 					<p>{heroBody}</p>
 				</div>
@@ -243,6 +252,30 @@ export default function CareersPageClient({
 					</p>
 				</div>
 			</header>
+
+			{!quickPreset && !query.trim() && locationFilter === 'all' && employmentTypeFilter === 'all' && categoryFilter === 'all' && featuredJobs.length > 0 ? (
+				<section className="jq-careers-featured" aria-label="Featured opportunities">
+					<div className="jq-careers-section-head">
+						<h2>Featured Opportunities</h2>
+						<span className="panel-subtext">Newest active roles open for direct application</span>
+					</div>
+					<div className="jq-careers-featured-grid">
+						{featuredJobs.map((job) => (
+							<Link key={`featured-${job.id}`} href={`/careers/jobs/${job.id}`} className="jq-careers-featured-card">
+								<span className="jq-careers-featured-tag">
+									{job.client?.industry || job.employmentType || 'Featured Role'}
+								</span>
+								<h3>{job.title}</h3>
+								<p className="careers-job-company">
+									<Building2 aria-hidden="true" />
+									<span>{job.client?.name || 'Confidential Client'}</span>
+								</p>
+								<p className="careers-job-pay">{formatCurrencyRange(job.salaryMin, job.salaryMax, job.currency)}</p>
+							</Link>
+						))}
+					</div>
+				</section>
+			) : null}
 
 			<article className="careers-panel">
 				<div className="careers-filters">
@@ -282,6 +315,27 @@ export default function CareersPageClient({
 						))}
 					</select>
 				</div>
+				{categoryOptions.length > 0 ? (
+					<div className="career-public-quick-links" style={{ marginBottom: '0.85rem' }} aria-label="Filter by category">
+						<button
+							type="button"
+							className={categoryFilter === 'all' ? 'career-public-quick-link active' : 'career-public-quick-link'}
+							onClick={() => setCategoryFilter('all')}
+						>
+							All Categories
+						</button>
+						{categoryOptions.map((category) => (
+							<button
+								key={category}
+								type="button"
+								className={categoryFilter === category ? 'career-public-quick-link active' : 'career-public-quick-link'}
+								onClick={() => setCategoryFilter(category)}
+							>
+								{category}
+							</button>
+						))}
+					</div>
+				) : null}
 
 				{filteredJobs.length === 0 ? (
 					<p className="careers-empty">No roles match your current filters.</p>
@@ -366,6 +420,17 @@ export default function CareersPageClient({
 					</div>
 				) : null}
 			</article>
+
+			<footer className="jq-careers-footer">
+				<p>
+					<strong>{siteName}</strong> · Find Talent. Build Teams.
+				</p>
+				<div className="jq-careers-footer-links">
+					<Link href="/careers">All Openings</Link>
+					<Link href="/careers?quick=remote">Remote</Link>
+					<Link href="/careers?quick=new_week">New This Week</Link>
+				</div>
+			</footer>
 		</section>
 	);
 }

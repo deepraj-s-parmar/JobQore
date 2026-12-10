@@ -66,16 +66,16 @@ async function nativeNoteTarget(db, companyRef, contactRef, scope) {
 async function changeNativeNote(user, entry) {
 	const result = await prisma.$transaction(async (tx) => {
 		const viewer = await integrationSubject(tx, user, entry.viewerRef);
-		if (!viewer) return { error: 'Hire Gnome user is unavailable.', status: 403 };
+		if (!viewer) return { error: 'JobQore user is unavailable.', status: 403 };
 		const scope = addScopeToWhere(getEntityScope(viewer), getEntityScope(user));
 		const target = await nativeNoteTarget(tx, entry.companyRef, entry.contactRef, scope);
-		if (!target) return { error: 'Hire Gnome note is unavailable.', status: 404 };
+		if (!target) return { error: 'JobQore note is unavailable.', status: 404 };
 		const { notes, parent, prefix, entityType } = target;
 		const where = { id: entry.noteId, ...parent };
 		const before = await notes.findFirst({ where: { ...where, NOT: { recordId: { startsWith: prefix } } } });
-		if (!before) return { error: 'Hire Gnome note is unavailable.', status: 404 };
+		if (!before) return { error: 'JobQore note is unavailable.', status: 404 };
 		if (before.updatedAt.toISOString() !== entry.updatedAt) {
-			return { error: 'This note changed in Hire Gnome. Review the latest version and try again.', status: 409 };
+			return { error: 'This note changed in JobQore. Review the latest version and try again.', status: 409 };
 		}
 		const remove = entry.operation === 'delete';
 		let after = null;
@@ -104,7 +104,7 @@ export async function GET(request) {
 
 	const { companyRef, contactRef, before } = parsed.data;
 	const viewer = await integrationSubject(prisma, user, params.get('viewerRef'));
-	if (!viewer) return integrationError('Hire Gnome user is unavailable.', 403);
+	if (!viewer) return integrationError('JobQore user is unavailable.', 403);
 	const scope = addScopeToWhere(getEntityScope(viewer), getEntityScope(user));
 	const target = await nativeNoteTarget(prisma, companyRef, contactRef, scope);
 	if (!target) return integrationError('Company or contact is unavailable.', 404);
@@ -157,7 +157,7 @@ export async function POST(request) {
 	const user = await authorizeCompanyIntegration(request);
 	if (user instanceof Response) return user;
 	if (!user.writesEnabled) {
-		return integrationError('Activity sync is disabled on this Hire Gnome install.', 403);
+		return integrationError('Activity sync is disabled on this JobQore install.', 403);
 	}
 
 	try {
@@ -246,6 +246,6 @@ export async function POST(request) {
 		if (failure instanceof ValidationError) return integrationError(failure.message, 400);
 		if (failure.code === 'P2034') return integrationError('Another activity sync is in progress. Retry shortly.', 409);
 		console.error('Activity sync failed.', failure.code || failure.name);
-		return integrationError('Hire Gnome could not sync activity.', 500);
+		return integrationError('JobQore could not sync activity.', 500);
 	}
 }

@@ -191,10 +191,18 @@ async function getDashboard_overviewHandler(req) {
 			placementTrendRows,
 			placementsThisMonth,
 			archivedCandidateIds,
+			archivedClientIds,
 			archivedSubmissionIds,
 			archivedJobOrderIds,
 			archivedInterviewIds,
-			archivedPlacementIds
+			archivedPlacementIds,
+			allScopedCandidates,
+			allScopedClients,
+			allScopedOpenJobs,
+			allScopedScheduledInterviews,
+			allScopedPlacements,
+			allScopedSubmissions,
+			recentCandidateActivityRows
 		] = await Promise.all([
 			prisma.interview.findMany({
 				where: andWhere(
@@ -470,10 +478,51 @@ async function getDashboard_overviewHandler(req) {
 				orderBy: { offeredOn: 'desc' }
 			}),
 			getArchivedEntityIdSet('CANDIDATE'),
+			getArchivedEntityIdSet('CLIENT'),
 			getArchivedEntityIdSet('SUBMISSION'),
 			getArchivedEntityIdSet('JOB_ORDER'),
 			getArchivedEntityIdSet('INTERVIEW'),
-			getArchivedEntityIdSet('PLACEMENT')
+			getArchivedEntityIdSet('PLACEMENT'),
+			prisma.candidate.findMany({
+				where: addScopeToWhere({}, scope),
+				select: { id: true, status: true }
+			}),
+			prisma.client.findMany({
+				where: addScopeToWhere({}, scope),
+				select: { id: true }
+			}),
+			prisma.jobOrder.findMany({
+				where: addScopeToWhere({ status: { in: OPEN_JOB_ORDER_STATUSES } }, scope),
+				select: { id: true }
+			}),
+			prisma.interview.findMany({
+				where: andWhere(relatedScope, { status: { in: ACTIVE_INTERVIEW_STATUSES } }),
+				select: { id: true }
+			}),
+			prisma.offer.findMany({
+				where: relatedScope,
+				select: { id: true, status: true }
+			}),
+			prisma.submission.findMany({
+				where: relatedScope,
+				select: { id: true, status: true, offer: { select: { id: true } } }
+			}),
+			prisma.candidate.findMany({
+				where: addScopeToWhere({}, scope),
+				select: {
+					id: true,
+					status: true,
+					createdAt: true,
+					updatedAt: true,
+					firstName: true,
+					lastName: true,
+					currentJobTitle: true,
+					currentEmployer: true,
+					ownerUser: { select: { firstName: true, lastName: true } }
+				},
+				orderBy: { updatedAt: 'desc' },
+				take: 8
+			})
 		]);
 
 		const activeInterviewsToday = interviewsToday.filter((record) => !archivedInterviewIds.has(record.id));
@@ -828,10 +877,89 @@ async function getDashboard_overviewHandler(req) {
 				badgeLabel: toDisplayLabel(record.status),
 				badgeTone: getStatusTone(record.status),
 				href: `/job-orders/${record.id}`
-			}))
+			})),
+			recentCandidateActivity: recentCandidateActivityRows
+				.filter((record) => !archivedCandidateIds.has(record.id))
+				.map((record) => ({
+					id: `candidate-activity-${record.id}`,
+					entityType: 'candidate',
+					title: toCandidateName(record),
+					subtitle: `${record.currentJobTitle || '-'} | ${record.currentEmployer || '-'}`,
+					meta: `Owner: ${toOwnerName(record.ownerUser)}`,
+					dateLabel: 'Last Activity',
+					dateValue: record.updatedAt || record.createdAt,
+					badgeLabel: toDisplayLabel(record.status),
+					badgeTone: getStatusTone(record.status),
+					href: `/candidates/${record.id}`
+				}))
 		};
 
+		const activeScopedCandidates = allScopedCandidates.filter((record) => !archivedCandidateIds.has(record.id));
+		const activeScopedClients = allScopedClients.filter((record) => !archivedClientIds.has(record.id));
+		const activeScopedOpenJobs = allScopedOpenJobs.filter((record) => !archivedJobOrderIds.has(record.id));
+		const activeScopedScheduledInterviews = allScopedScheduledInterviews.filter(
+			(record) => !archivedInterviewIds.has(record.id)
+		);
+		const activeScopedPlacements = allScopedPlacements.filter((record) => !archivedPlacementIds.has(record.id));
+		const activeScopedSubmissions = allScopedSubmissions.filter((record) => !archivedSubmissionIds.has(record.id));
+
+		const submissionStageOrder = [
+			{ key: 'submitted', label: 'Submitted' },
+			{ key: 'under_review', label: 'Under Review' },
+			{ key: 'qualified', label: 'Qualified' },
+			{ key: 'offered', label: 'Offered' },
+			{ key: 'hired', label: 'Hired' },
+			{ key: 'placed', label: 'Placed' },
+			{ key: 'rejected', label: 'Rejected' }
+		];
+		const submissionCounts = new Map(submissionStageOrder.map((stage) => [stage.key, 0]));
+		for (const submission of activeScopedSubmissions) {
+			const stageKey = submission.offer?.id ? 'placed' : String(submission.status || '').trim().toLowerCase();
+			if (submissionCounts.has(stageKey)) {
+				submissionCounts.set(stageKey, (submissionCounts.get(stageKey) || 0) + 1);
+			}
+		}
+
+		const candidateStageOrder = [
+			{ key: 'new', label: 'New' },
+			{ key: 'in_review', label: 'In Review' },
+			{ key: 'qualified', label: 'Qualified' },
+			{ key: 'submitted', label: 'Submitted' },
+			{ key: 'interview', label: 'Interview' },
+			{ key: 'offered', label: 'Offered' },
+			{ key: 'hired', label: 'Hired' },
+			{ key: 'rejected', label: 'Rejected' }
+		];
+		const candidateCounts = new Map(candidateStageOrder.map((stage) => [stage.key, 0]));
+		for (const candidate of activeScopedCandidates) {
+			const stageKey = String(candidate.status || '').trim().toLowerCase();
+			if (candidateCounts.has(stageKey)) {
+				candidateCounts.set(stageKey, (candidateCounts.get(stageKey) || 0) + 1);
+			}
+		}
+
 		return NextResponse.json({
+			summary: {
+				totalCandidates: activeScopedCandidates.length,
+				activeJobOpenings: activeScopedOpenJobs.length,
+				totalClients: activeScopedClients.length,
+				interviewsScheduled: activeScopedScheduledInterviews.length,
+				successfulPlacements: activeScopedPlacements.filter(
+					(record) => String(record.status || '').trim().toLowerCase() === 'accepted'
+				).length
+			},
+			pipeline: {
+				submissions: submissionStageOrder.map((stage) => ({
+					key: stage.key,
+					label: stage.label,
+					count: submissionCounts.get(stage.key) || 0
+				})),
+				candidates: candidateStageOrder.map((stage) => ({
+					key: stage.key,
+					label: stage.label,
+					count: candidateCounts.get(stage.key) || 0
+				}))
+			},
 			kpis: {
 				interviewsToday: activeInterviewsToday.length,
 				submissionsAwaitingFeedback: activeAwaitingFeedbackSubmissions.length,

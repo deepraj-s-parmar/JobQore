@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import FormField from '@/app/components/form-field';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import { useToast } from '@/app/components/toast-provider';
 import useSystemBranding from '@/app/hooks/use-system-branding';
 
@@ -89,7 +90,13 @@ function ResetPasswordPageContent() {
 					className={branding.hasCustomLogo ? 'auth-brand-link' : 'auth-brand-link brand-plaque'}
 					aria-label={`${branding.siteName} home`}
 				>
-					<img src={branding.logoUrl} alt={branding.siteName} className="auth-brand-logo" />
+					<JobQoreLogo
+						siteName={branding.siteName}
+						logoUrl={branding.logoUrl}
+						hasCustomLogo={branding.hasCustomLogo}
+						variant="light"
+						className="auth-brand-logo"
+					/>
 				</Link>
 				<h1>Reset Password</h1>
 				<p className="auth-subtitle">Set your new password for your {branding.siteName} account.</p>

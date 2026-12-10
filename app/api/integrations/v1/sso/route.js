@@ -94,6 +94,6 @@ export async function POST(request) {
 		if (error instanceof ValidationError) return integrationError(error.message, 400);
 		if (error.code === 'P2034') return integrationError('The sign-in code is invalid or expired.', 401);
 		console.error('Could not redeem Closer Gnome sign-in code.', error.code || error.name);
-		return integrationError('Hire Gnome sign-in is unavailable.', 500);
+		return integrationError('JobQore sign-in is unavailable.', 500);
 	}
 }

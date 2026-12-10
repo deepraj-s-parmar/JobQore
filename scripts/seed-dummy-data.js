@@ -89,7 +89,7 @@ const PERSON_EMAIL_DOMAIN = 'demoats.com';
 const DIVISION_PREFIX = 'HG Seed - ';
 const configuredLoginPassword = String(process.env.AUTH_DEFAULT_PASSWORD || '').trim();
 const DEFAULT_LOGIN_PASSWORD = configuredLoginPassword.length >= 8 ? configuredLoginPassword : 'Welcome123!';
-const DEMO_SITE_NAME = 'Hire Gnome ATS';
+const DEMO_SITE_NAME = 'JobQore';
 
 const SOURCE_OPTIONS = [
 	'CareerBuilder',

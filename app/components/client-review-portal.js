@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, FileText, LoaderCircle } from 'lucide-react';
 import { useConfirmDialog } from '@/app/components/confirm-dialog';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import {
 	CLIENT_FEEDBACK_RECOMMENDATION_OPTIONS,
 	CLIENT_FEEDBACK_SCORECARD_FIELDS,
@@ -17,15 +18,19 @@ const ACTION_BUTTONS = [
 	{ value: 'pass', label: 'Pass', className: 'btn-secondary btn-danger-soft' }
 ];
 
-function formatDateTime(value) {
+function formatDateTime(value, useLocal = false) {
 	try {
-		return new Intl.DateTimeFormat(undefined, {
+		const options = {
 			month: 'numeric',
 			day: 'numeric',
 			year: 'numeric',
 			hour: 'numeric',
 			minute: '2-digit'
-		}).format(new Date(value));
+		};
+		if (!useLocal) {
+			return `${new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(value))} UTC`;
+		}
+		return new Intl.DateTimeFormat(undefined, options).format(new Date(value));
 	} catch {
 		return value || '-';
 	}
@@ -33,6 +38,11 @@ function formatDateTime(value) {
 
 export default function ClientReviewPortal({ initialData, token }) {
 	const [portalData, setPortalData] = useState(initialData);
+	const [hasMounted, setHasMounted] = useState(false);
+
+	useEffect(() => {
+		setHasMounted(true);
+	}, []);
 	const [savingActionKey, setSavingActionKey] = useState('');
 	const [error, setError] = useState('');
 	const [success, setSuccess] = useState('');
@@ -133,13 +143,14 @@ export default function ClientReviewPortal({ initialData, token }) {
 		<section className="client-portal-page">
 			<div className="client-portal-shell">
 				<header className="client-portal-hero">
-					<div className={portalData?.branding?.hasCustomLogo ? 'client-portal-brand with-logo' : 'client-portal-brand'}>
-						{portalData?.branding?.hasCustomLogo ? (
-							<img
-								src={portalData?.branding?.logoUrl || '/branding/hire-gnome.png'}
-								alt={portalData?.branding?.siteName || 'Hire Gnome ATS'}
-							/>
-						) : null}
+					<div className="client-portal-brand with-logo">
+						<JobQoreLogo
+							siteName={portalData?.branding?.siteName || 'JobQore'}
+							logoUrl={portalData?.branding?.logoUrl || '/branding/jobqore-logo.svg'}
+							hasCustomLogo={Boolean(portalData?.branding?.hasCustomLogo)}
+							variant="light"
+							showTagline={false}
+						/>
 						<div>
 							<p className="client-portal-kicker">Client Review Portal</p>
 							<h1>{portalData?.portal?.jobOrder?.title || 'Submitted Candidates'}</h1>
@@ -150,7 +161,7 @@ export default function ClientReviewPortal({ initialData, token }) {
 					</div>
 					<div className="client-portal-hero-meta">
 						<p><strong>Portal Contact: </strong>{portalData?.portal?.contact?.email ? ` ${portalData.portal.contact.email}` : ''}</p>
-						<p><strong>Last Viewed: </strong> {portalData?.portal?.lastViewedAt ? formatDateTime(portalData.portal.lastViewedAt) : 'Now'}</p>
+						<p><strong>Last Viewed: </strong> {portalData?.portal?.lastViewedAt ? formatDateTime(portalData.portal.lastViewedAt, hasMounted) : 'Now'}</p>
 					</div>
 				</header>
 
@@ -308,7 +319,7 @@ export default function ClientReviewPortal({ initialData, token }) {
 														) : null}
 														{entry.comment ? <p>{entry.comment}</p> : null}
 														<p className="simple-list-meta">
-															By {entry.clientName || 'Client Contact'} @ <span className="meta-emphasis-time">{formatDateTime(entry.createdAt)}</span>
+															By {entry.clientName || 'Client Contact'} @ <span className="meta-emphasis-time">{formatDateTime(entry.createdAt, hasMounted)}</span>
 														</p>
 													</div>
 												</li>
@@ -323,8 +334,8 @@ export default function ClientReviewPortal({ initialData, token }) {
 				)}
 
 				<footer className="client-portal-footer">
-					<p>Powered by {portalData?.branding?.siteName || 'Hire Gnome ATS'}</p>
-					<a href="https://hiregnome.com" target="_blank" rel="noreferrer">Learn more</a>
+					<p>Powered by {portalData?.branding?.siteName || 'JobQore'} · Find Talent. Build Teams.</p>
+					<span>Client Review Portal</span>
 				</footer>
 			</div>
 		</section>

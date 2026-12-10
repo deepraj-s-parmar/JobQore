@@ -182,7 +182,7 @@ export default function DemoWorkspaceRequest({ demoMode, userId, pathname, autoP
 				className="btn-secondary demo-workspace-cta"
 				onClick={openRequestForm}
 				disabled={submitted}
-				title={submitted ? 'Contact request received' : 'Contact Hire Gnome'}
+				title={submitted ? 'Contact request received' : 'Contact JobQore'}
 			>
 				{submitted ? <CheckCircle2 aria-hidden="true" /> : <Send aria-hidden="true" />}
 				<span>{submitted ? 'Request sent' : 'Let’s Talk'}</span>
@@ -204,7 +204,7 @@ export default function DemoWorkspaceRequest({ demoMode, userId, pathname, autoP
 									? 'Request received'
 									: view === 'form'
 										? 'Let’s Talk'
-										: 'Ready to talk about Hire Gnome?'}
+										: 'Ready to talk about JobQore?'}
 							</h3>
 							{view !== 'success' ? (
 								<p className="panel-subtext">
@@ -235,7 +235,7 @@ export default function DemoWorkspaceRequest({ demoMode, userId, pathname, autoP
 
 					{view === 'form' ? (
 						<form className="demo-workspace-form" onSubmit={submitRequest}>
-							<input type="hidden" name="source" value="Hire Gnome Public Demo" />
+							<input type="hidden" name="source" value="JobQore Public Demo" />
 							<p className="panel-subtext">Fields marked * are required.</p>
 							<FormField label="What can we help with?" required>
 								<select name="reason" aria-label="What can we help with?" value={form.reason} onChange={updateField} required>

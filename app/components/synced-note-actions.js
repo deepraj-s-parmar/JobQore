@@ -13,7 +13,7 @@ export default function SyncedNoteActions({ note, url, onChange }) {
 	async function save(remove) {
 		if (remove && !(await requestConfirm({
 			title: 'Delete synced activity',
-			message: 'This removes the activity from Closer Gnome and deletes its company and contact notes in Hire Gnome.',
+			message: 'This removes the activity from Closer Gnome and deletes its company and contact notes in JobQore.',
 			confirmLabel: 'Delete Activity',
 			isDanger: true
 		}))) return;

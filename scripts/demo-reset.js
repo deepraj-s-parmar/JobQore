@@ -8,7 +8,7 @@ const { DEFAULT_THEME_KEY } = require('../lib/theme-options.cjs');
 const { PrismaClient } = require('@prisma/client');
 
 const RESET_MODE_VALUES = new Set(['full', 'seed']);
-const DEMO_SITE_NAME = 'Hire Gnome ATS';
+const DEMO_SITE_NAME = 'JobQore';
 
 function parseArgValue(name, fallback = '') {
 	const prefix = `--${name}=`;

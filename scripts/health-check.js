@@ -34,7 +34,7 @@ async function postHealthAlert(alertWebhookUrl, payload) {
 				'Content-Type': 'application/json'
 			},
 			body: JSON.stringify({
-				source: String(process.env.HEALTH_ALERT_SOURCE || 'hire-gnome-ats').trim() || 'hire-gnome-ats',
+				source: String(process.env.HEALTH_ALERT_SOURCE || 'jobqore-ats').trim() || 'jobqore-ats',
 				event: 'health_check_failed',
 				timestamp: new Date().toISOString(),
 				...payload

@@ -110,7 +110,7 @@ function CloserConnectionSettings() {
 	return (
 		<section className="module-page">
 			<header className="module-header">
-				<div><h2>Closer Gnome Connection</h2><p>Copy the address and token into Closer Gnome under Admin → Hire Gnome Connection.</p></div>
+				<div><h2>Closer Gnome Connection</h2><p>Copy the address and token into Closer Gnome under Admin → JobQore Connection.</p></div>
 				<Link className="btn-secondary" href="/admin">Back to Admin</Link>
 			</header>
 			{error ? <p role="alert" className="panel-subtext">{error}</p> : null}
@@ -119,9 +119,9 @@ function CloserConnectionSettings() {
 			{settings ? (
 				<article className="panel panel-spacious panel-narrow">
 					<form className="closer-connection-form" onSubmit={(event) => { event.preventDefault(); void save(!settings.configured || settings.accountRecordId !== savedAccount); }}>
-						<FormField label="Hire Gnome address" hint="Read only">
+						<FormField label="JobQore address" hint="Read only">
 							<div className="closer-copy-field">
-								<input ref={addressField} aria-label="Hire Gnome address" value={url} readOnly onFocus={(event) => event.target.select()} />
+								<input ref={addressField} aria-label="JobQore address" value={url} readOnly onFocus={(event) => event.target.select()} />
 								<button type="button" className="btn-secondary" onClick={() => void copy(url, 'Address', addressField)}>Copy Address</button>
 							</div>
 						</FormField>
@@ -139,7 +139,7 @@ function CloserConnectionSettings() {
 							<p className="panel-subtext">{settings.configured ? 'A token is active. Generate a replacement if you need a new copy.' :
 								'Generate a token to connect Closer Gnome.'}</p>
 						)}
-						<FormField label="Integration account" hint="Controls which Hire Gnome records Closer can access">
+						<FormField label="Integration account" hint="Controls which JobQore records Closer can access">
 							<select aria-label="Integration account" value={settings.accountRecordId || ''} disabled={busy}
 								onChange={(event) => update('accountRecordId', event.target.value)} required>
 								<option value="" disabled>Choose an account</option>
@@ -153,14 +153,14 @@ function CloserConnectionSettings() {
 						</FormField>
 						<p className="panel-subtext">Directors are limited to their division; recruiters also follow their division’s ownership rules. Changing the account replaces the token.</p>
 						<label className="closer-write-option"><input type="checkbox" checked={settings.writesEnabled} onChange={(event) => update('writesEnabled', event.target.checked)} disabled={busy} />
-							{' '}Allow Closer Gnome to sync changes to Hire Gnome
+							{' '}Allow Closer Gnome to sync changes to JobQore
 						</label>
 						<FormField label="Sign-in callback URL" hint="Optional for single sign-on">
 							<input aria-label="Sign-in callback URL" type="url" maxLength={2048} value={settings.ssoRedirectUri}
 								onChange={(event) => update('ssoRedirectUri', event.target.value)}
-								placeholder="https://crm.example.com/login/hire-gnome/callback" disabled={busy} />
+								placeholder="https://crm.example.com/login/jobqore/callback" disabled={busy} />
 						</FormField>
-						<p className="panel-subtext">Use the callback URL shown in Closer Gnome under Admin → Hire Gnome Connection.</p>
+						<p className="panel-subtext">Use the callback URL shown in Closer Gnome under Admin → JobQore Connection.</p>
 						<div className="form-actions">
 							<button type="submit" disabled={busy}>
 								{settings.configured && settings.accountRecordId === savedAccount ? 'Save Settings' : 'Generate Token'}

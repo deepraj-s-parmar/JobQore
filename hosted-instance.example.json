@@ -2,8 +2,8 @@
   "version": 1,
   "instance": {
     "domain": "ats.customer.example",
-    "siteName": "Customer ATS",
-    "theme": "navy",
+    "siteName": "JobQore",
+    "theme": "jobqore",
     "image": "hire-gnome-ats:local",
     "localPort": 3000
   },

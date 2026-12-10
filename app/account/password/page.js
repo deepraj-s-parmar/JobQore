@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import FormField from '@/app/components/form-field';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import { useToast } from '@/app/components/toast-provider';
 import useSystemBranding from '@/app/hooks/use-system-branding';
 
@@ -51,7 +52,13 @@ export default function RequiredPasswordChangePage() {
 		<section className="auth-page">
 			<article className="auth-card">
 				<div className={branding.hasCustomLogo ? 'auth-brand-link' : 'auth-brand-link brand-plaque'}>
-					<img src={branding.logoUrl} alt={branding.siteName} className="auth-brand-logo" />
+					<JobQoreLogo
+						siteName={branding.siteName}
+						logoUrl={branding.logoUrl}
+						hasCustomLogo={branding.hasCustomLogo}
+						variant="light"
+						className="auth-brand-logo"
+					/>
 				</div>
 				<h1>Choose a New Password</h1>
 				<p className="auth-subtitle">

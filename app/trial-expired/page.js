@@ -9,7 +9,7 @@ export default async function TrialExpiredPage() {
  if (trial && !trial.expired) redirect('/');
  return <section className="auth-page"><article className="auth-card">
   <h1>{trial ? 'Your trial has expired' : 'Instance access unavailable'}</h1>
-  <p className="auth-subtitle">{trial ? 'Your Hire Gnome trial has ended. Contact your hosting provider to activate or extend your access.' : 'Contact your hosting provider to restore access to this instance.'}</p>
+  <p className="auth-subtitle">{trial ? 'Your JobQore trial has ended. Contact your hosting provider to activate or extend your access.' : 'Contact your hosting provider to restore access to this instance.'}</p>
   {trial?.expiresAt ? <p className="panel-subtext" style={{ paddingTop: '1rem' }}>Trial ended {formatDateTimeAt(trial.expiresAt, { timeZone: 'UTC' })} UTC.</p> : null}
   <p className="panel-subtext">Your records are retained. Normal use is paused until access is restored.</p>
   {trial?.contactEmail ? <p><a href={`mailto:${trial.contactEmail}`}>Contact your hosting provider</a></p> : null}

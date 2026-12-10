@@ -60,13 +60,13 @@ Behavior:
 
 ## Send a Submission by Email
 
-On the submission, choose **Actions → Send Submission by Email**. Hire Gnome
+On the submission, choose **Actions → Send Submission by Email**. JobQore
 uses the hiring manager assigned to the job order. Review the recipient and
 reply address, edit the subject or message, then choose **Send Email**.
 Replies go to the sending recruiter's account email.
 
 Outgoing email uses the SMTP settings in **Admin Area → System Settings**.
-When email test mode is on, Hire Gnome routes the message to the configured
+When email test mode is on, JobQore routes the message to the configured
 test recipient. The submission timeline records the message and delivery status.
 In demo mode, submission emails use a separate local capture directory set by
 `DEMO_SUBMISSION_MAIL_DIR`. The application user needs write access to this

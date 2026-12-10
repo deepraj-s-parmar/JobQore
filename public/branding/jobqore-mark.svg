@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="JobQore">
+  <defs>
+    <linearGradient id="jq-ring" x1="10" y1="8" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="jq-tail" x1="34" y1="34" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111827"/>
+  <path d="M46.5 28.5C46.5 38.4411 38.4411 46.5 28.5 46.5C18.5589 46.5 10.5 38.4411 10.5 28.5C10.5 18.5589 18.5589 10.5 28.5 10.5C36.68 10.5 43.58 15.96 45.78 23.45" stroke="url(#jq-ring)" stroke-width="6.5" stroke-linecap="round"/>
+  <circle cx="28.5" cy="24.5" r="4.5" fill="#06B6D4"/>
+  <path d="M21.5 36.2C22.7 32.8 25.3 31 28.5 31C31.7 31 34.3 32.8 35.5 36.2" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M36 36L51 51" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
+  <path d="M35.5 35.5L50.5 50.5" stroke="url(#jq-tail)" stroke-width="6.5" stroke-linecap="round"/>
+  <circle cx="48.5" cy="18.5" r="3" fill="#06B6D4"/>
+</svg>

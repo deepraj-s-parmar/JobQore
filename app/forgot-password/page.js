@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import FormField from '@/app/components/form-field';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import { useToast } from '@/app/components/toast-provider';
 import useSystemBranding from '@/app/hooks/use-system-branding';
 
@@ -66,7 +67,13 @@ export default function ForgotPasswordPage() {
 					className={branding.hasCustomLogo ? 'auth-brand-link' : 'auth-brand-link brand-plaque'}
 					aria-label={`${branding.siteName} home`}
 				>
-					<img src={branding.logoUrl} alt={branding.siteName} className="auth-brand-logo" />
+					<JobQoreLogo
+						siteName={branding.siteName}
+						logoUrl={branding.logoUrl}
+						hasCustomLogo={branding.hasCustomLogo}
+						variant="light"
+						className="auth-brand-logo"
+					/>
 				</Link>
 				<h1>Forgot Password</h1>
 				<p className="auth-subtitle">Enter your user email and we will send a reset link.</p>

@@ -32,6 +32,7 @@ import NotificationCenter from '@/app/components/notification-center';
 import { ToastProvider } from '@/app/components/toast-provider';
 import LoadingIndicator from '@/app/components/loading-indicator';
 import DemoWorkspaceRequest from '@/app/components/demo-workspace-request';
+import JobQoreLogo from '@/app/components/jobqore-logo';
 import useSystemBranding from '@/app/hooks/use-system-branding';
 
 const modules = [
@@ -312,12 +313,17 @@ export default function AppShell({ children }) {
 		return (
 			<ToastProvider>
 				<div className="career-public-shell">
-					<header className={branding.hasCustomLogo ? 'career-public-topbar' : 'career-public-topbar no-brand'}>
-						{branding.hasCustomLogo ? (
-							<Link href="/careers" className="career-public-brand" aria-label={`${branding.siteName} Careers`}>
-								<img src={branding.logoUrl} alt={branding.siteName} className="career-public-brand-logo" />
-							</Link>
-						) : null}
+					<header className="career-public-topbar">
+						<Link href="/careers" className="career-public-brand" aria-label={`${branding.siteName} Careers`}>
+							<JobQoreLogo
+								siteName={branding.siteName}
+								logoUrl={branding.logoUrl}
+								hasCustomLogo={branding.hasCustomLogo}
+								variant="light"
+								showTagline={false}
+								className="career-public-brand-logo"
+							/>
+						</Link>
 						<nav className="career-public-quick-links" aria-label="Career quick filters">
 							{CAREER_QUICK_LINKS.map((item) => {
 								const isActive =
@@ -378,7 +384,13 @@ export default function AppShell({ children }) {
 					</button>
 					<div className={branding.hasCustomLogo ? 'brand-block has-custom-logo' : 'brand-block'}>
 						<Link href="/" className="brand-link" aria-label={`${branding.siteName} home`}>
-							<img src={branding.logoUrl} alt={branding.siteName} className="brand-logo" />
+							<JobQoreLogo
+								siteName={branding.siteName}
+								logoUrl={branding.logoUrl}
+								hasCustomLogo={branding.hasCustomLogo}
+								variant="dark"
+								className="brand-logo"
+							/>
 						</Link>
 					</div>
 					<nav className="module-nav">
@@ -578,9 +590,9 @@ export default function AppShell({ children }) {
 								<li>Open candidates, job orders, submissions, and interviews to explore the seeded workflow end to end.</li>
 								<li>Use the dashboard and reports to review live seeded activity, pipeline counts, and owner performance.</li>
 								<li>
-									Forward an email to <strong>demo@hiregnome.com</strong> to trigger the Postmark inbound workflow.
+									Forward an email to <strong>demo@jobqore.com</strong> to trigger the Postmark inbound workflow.
 									The forwarded message must include an email address that matches an existing candidate or contact record.
-									When it matches, Hire Gnome creates an email note on that record, and candidate attachments land in Files.
+									When it matches, {branding.siteName} creates an email note on that record, and candidate attachments land in Files.
 								</li>
 								<li>Demo data resets periodically, so treat everything here as disposable.</li>
 							</ul>
