@@ -13,6 +13,12 @@ JobQore focuses on practical hiring workflows — candidate pipelines, structure
 
 Built for teams that want full control of their hiring stack without the cost or complexity of traditional recruiting software.
 
+## Live Demo
+
+- **Live Demo:** https://jobqore.onrender.com
+
+Visitors can open the deployed JobQore application using this link. Note that the free hosting service may sleep after inactivity, so the first page load can take some time while the instance wakes up.
+
 ## Demo Workspace
 
 When demo mode is enabled, authenticated demo users see a one-time welcome modal with quick guidance. Forwarding a message to `demo@jobqore.com` triggers the Postmark inbound workflow in the demo environment, but the forwarded message must include an email address that matches an existing candidate or contact record for processing to occur.
