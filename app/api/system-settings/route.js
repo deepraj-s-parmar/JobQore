@@ -10,12 +10,19 @@ import { isValidEmailAddress } from '@/lib/email-validation';
 import { DEMO_MODE } from '@/lib/demo-config';
 import {
 	clearSystemSettingsCache,
+	getRawSystemSettingRecord,
 	getSystemSettingRecord,
 	serializeAdminSystemSettings,
 	serializeSystemBranding,
 	DEFAULT_SITE_NAME,
 	DEFAULT_API_ERROR_LOG_RETENTION_DAYS
 } from '@/lib/system-settings';
+import {
+	CredentialEncryptionError,
+	decryptSystemSettingRecord,
+	encryptCredential,
+	isMaskedCredentialPlaceholder
+} from '@/lib/credential-encryption';
 import { DEFAULT_THEME_KEY, normalizeThemeKey } from '@/lib/theme-options.cjs';
 import { enforceMutationThrottle } from '@/lib/mutation-throttle';
 import {
@@ -30,6 +37,16 @@ const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 const LOGO_FILE_FIELD = 'logoFile';
 const ALLOWED_LOGO_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
 const OBJECT_STORAGE_PROVIDERS = new Set(['s3', 'local']);
+
+function resolveEncryptedFieldValue(inputValue, existingRawValue) {
+	if (inputValue === undefined || isMaskedCredentialPlaceholder(inputValue)) {
+		return existingRawValue || null;
+	}
+	if (!inputValue) {
+		return null;
+	}
+	return encryptCredential(inputValue);
+}
 
 function asTrimmedString(value) {
 	if (value == null) return '';
@@ -356,7 +373,7 @@ async function patchSystem_settingsHandler(req) {
 		return NextResponse.json({ error: 'Only administrators can update system settings.' }, { status: 403 });
 	}
 
-	const existing = await getSystemSettingRecord();
+	const existing = await getRawSystemSettingRecord();
 	const input = await parseBody(req);
 	const attemptedHostedManagedSettingKeys = getAttemptedHostedManagedSettingKeys(input.provided);
 	if (attemptedHostedManagedSettingKeys.length > 0) {
@@ -501,11 +518,12 @@ async function patchSystem_settingsHandler(req) {
 
 		clearSystemSettingsCache();
 
+		const decryptedSaved = decryptSystemSettingRecord(saved);
 		return NextResponse.json({
 			ok: true,
 			message: 'Branding updated.',
-			...serializeSystemBranding(saved),
-			...serializeClientVisibleAdminSettings(serializeAdminSystemSettings(saved))
+			...serializeSystemBranding(decryptedSaved),
+			...serializeClientVisibleAdminSettings(serializeAdminSystemSettings(decryptedSaved))
 		});
 	}
 
@@ -553,6 +571,32 @@ async function patchSystem_settingsHandler(req) {
 	const apiErrorLogRetentionDaysError = validateApiErrorLogRetentionDays(parsedApiErrorLogRetentionDays);
 	if (apiErrorLogRetentionDaysError) {
 		return NextResponse.json({ error: apiErrorLogRetentionDaysError }, { status: 400 });
+	}
+
+	let encryptedSecrets;
+	try {
+		encryptedSecrets = {
+			googleMapsApiKey: resolveEncryptedFieldValue(input.googleMapsApiKey, existing?.googleMapsApiKey),
+			openAiApiKey: resolveEncryptedFieldValue(input.openAiApiKey, existing?.openAiApiKey),
+			smtpPass: resolveEncryptedFieldValue(input.smtpPass, existing?.smtpPass),
+			bullhornUsername: resolveEncryptedFieldValue(input.bullhornUsername, existing?.bullhornUsername),
+			bullhornPassword: resolveEncryptedFieldValue(input.bullhornPassword, existing?.bullhornPassword),
+			bullhornClientId: resolveEncryptedFieldValue(input.bullhornClientId, existing?.bullhornClientId),
+			bullhornClientSecret: resolveEncryptedFieldValue(input.bullhornClientSecret, existing?.bullhornClientSecret),
+			objectStorageAccessKeyId: resolveEncryptedFieldValue(
+				input.objectStorageAccessKeyId,
+				existing?.objectStorageAccessKeyId
+			),
+			objectStorageSecretAccessKey: resolveEncryptedFieldValue(
+				input.objectStorageSecretAccessKey,
+				existing?.objectStorageSecretAccessKey
+			)
+		};
+	} catch (error) {
+		if (error instanceof CredentialEncryptionError) {
+			return NextResponse.json({ error: error.message }, { status: error.statusCode || 400 });
+		}
+		throw error;
 	}
 
 	let uploadedLogo = null;
@@ -609,12 +653,8 @@ async function patchSystem_settingsHandler(req) {
 				: shouldClearLogo
 					? null
 					: existing?.logoFileName || null,
-			googleMapsApiKey: input.googleMapsApiKey === undefined
-				? existing?.googleMapsApiKey || null
-				: input.googleMapsApiKey || null,
-		openAiApiKey: input.openAiApiKey === undefined
-			? existing?.openAiApiKey || null
-			: input.openAiApiKey || null,
+			googleMapsApiKey: encryptedSecrets.googleMapsApiKey,
+		openAiApiKey: encryptedSecrets.openAiApiKey,
 		smtpHost: input.smtpHost === undefined
 			? existing?.smtpHost || null
 			: input.smtpHost || null,
@@ -627,27 +667,17 @@ async function patchSystem_settingsHandler(req) {
 		smtpUser: input.smtpUser === undefined
 			? existing?.smtpUser || null
 			: input.smtpUser || null,
-		smtpPass: input.smtpPass === undefined
-			? existing?.smtpPass || null
-			: input.smtpPass || null,
+		smtpPass: encryptedSecrets.smtpPass,
 		smtpFromName: input.smtpFromName === undefined
 			? existing?.smtpFromName || null
 			: input.smtpFromName || null,
 		smtpFromEmail: input.smtpFromEmail === undefined
 			? existing?.smtpFromEmail || null
 			: input.smtpFromEmail || null,
-		bullhornUsername: input.bullhornUsername === undefined
-			? existing?.bullhornUsername || null
-			: input.bullhornUsername || null,
-		bullhornPassword: input.bullhornPassword === undefined
-			? existing?.bullhornPassword || null
-			: input.bullhornPassword || null,
-		bullhornClientId: input.bullhornClientId === undefined
-			? existing?.bullhornClientId || null
-			: input.bullhornClientId || null,
-		bullhornClientSecret: input.bullhornClientSecret === undefined
-			? existing?.bullhornClientSecret || null
-			: input.bullhornClientSecret || null,
+		bullhornUsername: encryptedSecrets.bullhornUsername,
+		bullhornPassword: encryptedSecrets.bullhornPassword,
+		bullhornClientId: encryptedSecrets.bullhornClientId,
+		bullhornClientSecret: encryptedSecrets.bullhornClientSecret,
 		objectStorageProvider:
 			input.objectStorageProvider === undefined
 				? existing?.objectStorageProvider || 's3'
@@ -667,12 +697,8 @@ async function patchSystem_settingsHandler(req) {
 					? existing.objectStorageForcePathStyle
 					: true
 				: Boolean(input.objectStorageForcePathStyle),
-		objectStorageAccessKeyId: input.objectStorageAccessKeyId === undefined
-			? existing?.objectStorageAccessKeyId || null
-			: input.objectStorageAccessKeyId || null,
-		objectStorageSecretAccessKey: input.objectStorageSecretAccessKey === undefined
-			? existing?.objectStorageSecretAccessKey || null
-			: input.objectStorageSecretAccessKey || null
+		objectStorageAccessKeyId: encryptedSecrets.objectStorageAccessKeyId,
+		objectStorageSecretAccessKey: encryptedSecrets.objectStorageSecretAccessKey
 	};
 
 	const saved = existing
@@ -708,11 +734,13 @@ async function patchSystem_settingsHandler(req) {
 
 	clearSystemSettingsCache();
 
+	const decryptedSaved = decryptSystemSettingRecord(saved);
+
 	return NextResponse.json({
 		ok: true,
 		message: 'System settings updated.',
-		...serializeSystemBranding(saved),
-		...serializeClientVisibleAdminSettings(serializeAdminSystemSettings(saved))
+		...serializeSystemBranding(decryptedSaved),
+		...serializeClientVisibleAdminSettings(serializeAdminSystemSettings(decryptedSaved))
 	});
 }
 

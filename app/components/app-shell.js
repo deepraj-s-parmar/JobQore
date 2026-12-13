@@ -557,6 +557,19 @@ export default function AppShell({ children }) {
 						</div>
 					</header>
 					<main className="workspace-main">{children}</main>
+					<footer className="jq-app-footer">
+						<span>{branding.siteName} · Find Talent. Build Teams.</span>
+						<span>
+							AGPL-3.0 ·{' '}
+							<a
+								href="https://github.com/deepraj-s-parmar/JobQore"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Source Code
+							</a>
+						</span>
+					</footer>
 				</div>
 			</div>
 			{demoWelcomeOpen ? (

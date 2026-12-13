@@ -59,7 +59,10 @@ function handleError(error, fallbackMessage) {
 
 async function getClientsHandler(req) {
 	try {
-		const actingUser = await getActingUser(req);
+		const actingUser = await getActingUser(req, { allowFallback: false });
+		if (!actingUser) {
+			throw new AccessControlError('Authentication required.', 401);
+		}
 		const clients = await prisma.client.findMany({
 			where: addScopeToWhere(undefined, getEntityScope(actingUser)),
 			orderBy: { createdAt: 'desc' },

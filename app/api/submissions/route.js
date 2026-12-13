@@ -47,7 +47,10 @@ function handleError(error, fallbackMessage) {
 
 async function getSubmissionsHandler(req) {
 	try {
-		const actingUser = await getActingUser(req);
+		const actingUser = await getActingUser(req, { allowFallback: false });
+		if (!actingUser) {
+			throw new AccessControlError('Authentication required.', 401);
+		}
 		const submissions = await prisma.submission.findMany({
 			where: getCandidateJobOrderScope(actingUser),
 			include: submissionInclude,

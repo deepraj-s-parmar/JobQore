@@ -101,8 +101,10 @@ export default function EntityTable({
 	loading = false,
 	loadingLabel = 'Loading records',
 	sortState: controlledSortState,
-	onSortStateChange
+	onSortStateChange,
+	serverPagination = null
 }) {
+	const isServerPaginated = Boolean(serverPagination);
 	const hasActions = rowActions.length > 0;
 	const [pendingActionKey, setPendingActionKey] = useState('');
 	const [localSortState, setLocalSortState] = useState({ key: '', direction: 'asc' });
@@ -136,6 +138,7 @@ export default function EntityTable({
 	}, [baseSortState, implicitDefaultSortState, visibleColumns]);
 
 	const sortedRows = useMemo(() => {
+		if (isServerPaginated) return rows;
 		if (!effectiveSortState.key) return rows;
 		const sortColumn = visibleColumns.find((column) => column.key === effectiveSortState.key);
 		if (!sortColumn) return rows;
@@ -214,21 +217,32 @@ export default function EntityTable({
 		};
 	}, [canCustomizeColumns, columns, effectiveTableKey]);
 
-	const totalRows = sortedRows.length;
-	const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
-	const skeletonRowCount = Math.max(3, Math.min(6, pageSize));
+	const effectivePageSize = isServerPaginated
+		? Math.max(1, Number(serverPagination?.pageSize) || DEFAULT_PAGE_SIZE)
+		: pageSize;
+	const totalRows = isServerPaginated
+		? Math.max(0, Number(serverPagination?.total) || 0)
+		: sortedRows.length;
+	const totalPages = isServerPaginated
+		? Math.max(1, Number(serverPagination?.totalPages) || 0)
+		: Math.max(1, Math.ceil(totalRows / effectivePageSize));
+	const effectiveCurrentPage = isServerPaginated
+		? Math.max(1, Number(serverPagination?.page) || 1)
+		: currentPage;
+	const skeletonRowCount = Math.max(3, Math.min(6, effectivePageSize));
 
 	useEffect(() => {
+		if (isServerPaginated) return;
 		setCurrentPage((current) => {
 			if (current < 1) return 1;
 			if (current > totalPages) return totalPages;
 			return current;
 		});
-	}, [totalPages]);
+	}, [isServerPaginated, totalPages]);
 
-	const startIndex = totalRows === 0 ? 0 : (currentPage - 1) * pageSize;
-	const endIndex = totalRows === 0 ? 0 : Math.min(startIndex + pageSize, totalRows);
-	const visibleRows = sortedRows.slice(startIndex, endIndex);
+	const startIndex = totalRows === 0 ? 0 : (effectiveCurrentPage - 1) * effectivePageSize;
+	const endIndex = totalRows === 0 ? 0 : Math.min(startIndex + effectivePageSize, totalRows);
+	const visibleRows = isServerPaginated ? rows : sortedRows.slice(startIndex, endIndex);
 
 	function onSortColumn(column) {
 		if (column.sortable === false) return;
@@ -268,13 +282,24 @@ export default function EntityTable({
 		if (typeof window !== 'undefined') {
 			window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(nextSize));
 		}
+		if (isServerPaginated) {
+			serverPagination?.onPageSizeChange?.(nextSize);
+		}
 	}
 
 	function onPreviousPage() {
+		if (isServerPaginated) {
+			serverPagination?.onPageChange?.(Math.max(1, effectiveCurrentPage - 1));
+			return;
+		}
 		setCurrentPage((current) => Math.max(1, current - 1));
 	}
 
 	function onNextPage() {
+		if (isServerPaginated) {
+			serverPagination?.onPageChange?.(Math.min(totalPages, effectiveCurrentPage + 1));
+			return;
+		}
 		setCurrentPage((current) => Math.min(totalPages, current + 1));
 	}
 
@@ -390,7 +415,7 @@ export default function EntityTable({
 			<div className="table-pagination">
 				<div className="table-pagination-size">
 					<label htmlFor="table-page-size">Page Size</label>
-					<select id="table-page-size" value={pageSize} onChange={onPageSizeChange}>
+					<select id="table-page-size" value={effectivePageSize} onChange={onPageSizeChange}>
 						{PAGE_SIZE_OPTIONS.map((option) => (
 							<option key={option} value={option}>
 								{option}
@@ -406,20 +431,20 @@ export default function EntityTable({
 						type="button"
 						className="table-pagination-button"
 						onClick={onPreviousPage}
-						disabled={currentPage <= 1}
+						disabled={effectiveCurrentPage <= 1}
 						aria-label="Previous page"
 						title="Previous page"
 					>
 						<ChevronLeft aria-hidden="true" />
 					</button>
 					<span className="table-pagination-page">
-						Page {totalRows === 0 ? 0 : currentPage} of {totalRows === 0 ? 0 : totalPages}
+						Page {totalRows === 0 ? 0 : effectiveCurrentPage} of {totalRows === 0 ? 0 : totalPages}
 					</span>
 					<button
 						type="button"
 						className="table-pagination-button"
 						onClick={onNextPage}
-						disabled={currentPage >= totalPages || totalRows === 0}
+						disabled={effectiveCurrentPage >= totalPages || totalRows === 0}
 						aria-label="Next page"
 						title="Next page"
 					>

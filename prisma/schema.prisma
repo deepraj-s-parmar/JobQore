@@ -55,16 +55,16 @@ model SystemSetting {
 	smtpPass          String?  @db.Text
 	smtpFromName      String?
 	smtpFromEmail     String?
-	bullhornUsername  String?
+	bullhornUsername  String?  @db.Text
 	bullhornPassword  String?  @db.Text
-	bullhornClientId  String?
+	bullhornClientId  String?  @db.Text
 	bullhornClientSecret String? @db.Text
 	objectStorageProvider String? @default("s3")
 	objectStorageRegion String? @default("us-east-1")
 	objectStorageBucket String?
 	objectStorageEndpoint String?
 	objectStorageForcePathStyle Boolean @default(true)
-	objectStorageAccessKeyId String?
+	objectStorageAccessKeyId String? @db.Text
 	objectStorageSecretAccessKey String? @db.Text
 	logoStorageProvider String?
 	logoStorageBucket String?

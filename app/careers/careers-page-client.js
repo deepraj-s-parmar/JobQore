@@ -429,6 +429,13 @@ export default function CareersPageClient({
 					<Link href="/careers">All Openings</Link>
 					<Link href="/careers?quick=remote">Remote</Link>
 					<Link href="/careers?quick=new_week">New This Week</Link>
+					<a
+						href="https://github.com/deepraj-s-parmar/JobQore"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						Source (AGPL-3.0)
+					</a>
 				</div>
 			</footer>
 		</section>

@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import { Workbook } from '@/lib/xlsx-writer';
 import { NextResponse } from 'next/server';
 import { AccessControlError, getActingUser } from '@/lib/access-control';
 import { withApiLogging } from '@/lib/api-logging';
@@ -290,7 +290,7 @@ async function getOperationalReportExportHandler(req) {
 			ownerIdInput: req.nextUrl.searchParams.get('ownerId')
 		};
 
-		const workbook = new ExcelJS.Workbook();
+		const workbook = new Workbook();
 		workbook.creator = 'JobQore';
 		workbook.created = new Date();
 		const selectedDivision = report.filterOptions.divisions.find(

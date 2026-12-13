@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
 import { ACTING_USER_COOKIE_NAME } from '@/lib/security-constants';
-import { clearSessionCookie } from '@/lib/session-auth';
+import { clearSessionCookie, getAuthenticatedSession } from '@/lib/session-auth';
 import { enforceMutationThrottle } from '@/lib/mutation-throttle';
 
 import { withApiLogging } from '@/lib/api-logging';
@@ -8,6 +9,14 @@ async function postSession_logoutHandler(req) {
 	const mutationThrottleResponse = await enforceMutationThrottle(req, 'session.logout.post');
 	if (mutationThrottleResponse) {
 		return mutationThrottleResponse;
+	}
+
+	const session = await getAuthenticatedSession(req);
+	if (session?.userId) {
+		await prisma.user.updateMany({
+			where: { id: session.userId },
+			data: { sessionVersion: { increment: 1 } }
+		});
 	}
 
 	const response = NextResponse.json({ ok: true });

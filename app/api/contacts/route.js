@@ -101,7 +101,10 @@ function handleError(error, fallbackMessage) {
 
 async function getContactsHandler(req) {
 	try {
-		const actingUser = await getActingUser(req);
+		const actingUser = await getActingUser(req, { allowFallback: false });
+		if (!actingUser) {
+			throw new AccessControlError('Authentication required.', 401);
+		}
 		const contacts = await prisma.contact.findMany({
 			where: addScopeToWhere(undefined, getEntityScope(actingUser)),
 			include: contactListInclude,

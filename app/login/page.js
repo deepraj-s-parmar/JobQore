@@ -140,7 +140,15 @@ function LoginPageContent() {
 				</div>
 				<div className="jq-auth-footer">
 					<span>{branding.siteName} Recruitment Platform</span>
-					<span>Find Talent. Build Teams.</span>
+					<span>
+						<a
+							href="https://github.com/deepraj-s-parmar/JobQore"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							AGPL-3.0 Source
+						</a>
+					</span>
 				</div>
 			</article>
 		</section>

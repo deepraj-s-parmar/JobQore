@@ -175,23 +175,202 @@ async function parseCandidateCreatePayload(req) {
 	};
 }
 
+const DEFAULT_CANDIDATE_PAGE_SIZE = 25;
+const MAX_CANDIDATE_PAGE_SIZE = 100;
+
+function parseBoundedPositiveInt(rawValue, fallback, { min = 1, max = Number.MAX_SAFE_INTEGER } = {}) {
+	if (rawValue == null || String(rawValue).trim() === '') return fallback;
+	const parsed = Number.parseInt(String(rawValue).trim(), 10);
+	if (!Number.isInteger(parsed) || parsed < min) return fallback;
+	return Math.min(parsed, max);
+}
+
+function buildCandidateSearchClause(searchTerm) {
+	const trimmed = String(searchTerm || '').trim();
+	if (!trimmed) return null;
+
+	const tokens = trimmed.split(/\s+/).filter(Boolean).slice(0, 5);
+	if (tokens.length === 0) return null;
+
+	const tokenClauses = tokens.map((token) => ({
+		OR: [
+			{ firstName: { contains: token } },
+			{ lastName: { contains: token } },
+			{ email: { contains: token } },
+			{ currentJobTitle: { contains: token } },
+			{ currentEmployer: { contains: token } },
+			{ source: { contains: token } },
+			{ status: { contains: token } },
+			{ city: { contains: token } },
+			{ state: { contains: token } },
+			{ skillSet: { contains: token } },
+			{ ownerUser: { is: { firstName: { contains: token } } } },
+			{ ownerUser: { is: { lastName: { contains: token } } } },
+			{ division: { is: { name: { contains: token } } } }
+		]
+	}));
+
+	return tokenClauses.length === 1 ? tokenClauses[0] : { AND: tokenClauses };
+}
+
+function buildCandidateOrderBy(sortBy, sortDir) {
+	const dir = String(sortDir || '').toLowerCase() === 'asc' ? 'asc' : 'desc';
+	switch (String(sortBy || '').trim()) {
+		case 'firstName':
+			return [{ firstName: dir }, { id: 'desc' }];
+		case 'lastName':
+		case 'fullName':
+		case 'displayName':
+			return [{ lastName: dir }, { firstName: dir }, { id: 'desc' }];
+		case 'email':
+		case 'emailLabel':
+			return [{ email: dir }, { id: 'desc' }];
+		case 'status':
+		case 'statusLabel':
+			return [{ status: dir }, { id: 'desc' }];
+		case 'currentTitle':
+		case 'currentJobTitle':
+			return [{ currentJobTitle: dir }, { id: 'desc' }];
+		case 'ownerName':
+			return [{ ownerUser: { firstName: dir } }, { ownerUser: { lastName: dir } }, { id: 'desc' }];
+		case 'divisionName':
+			return [{ division: { name: dir } }, { id: 'desc' }];
+		case 'lastActivityAt':
+		case 'lastActivityAtLabel':
+		case 'updatedAt':
+			return [{ updatedAt: dir }, { id: 'desc' }];
+		case 'createdAt':
+		default:
+			return [{ createdAt: dir === 'asc' ? 'asc' : 'desc' }, { id: 'desc' }];
+	}
+}
+
 async function getCandidatesHandler(req) {
 	try {
-		const actingUser = await getActingUser(req);
-		const candidates = await prisma.candidate.findMany({
-			where: addScopeToWhere(undefined, getEntityScope(actingUser)),
-			orderBy: { createdAt: 'desc' },
-			include: candidateListInclude
-		});
-		const candidateRows = candidates.map((candidate) => {
+		const actingUser = await getActingUser(req, { allowFallback: false });
+		if (!actingUser) {
+			throw new AccessControlError('Authentication required.', 401);
+		}
+		const searchParams = req?.nextUrl?.searchParams || new URL(req.url).searchParams;
+		const hasPaginationParams =
+			searchParams.has('page')
+			|| searchParams.has('pageSize')
+			|| searchParams.has('limit')
+			|| searchParams.get('paginated') === 'true';
+
+		const filterClauses = [];
+		const searchText = searchParams.get('search') ?? searchParams.get('q') ?? '';
+		const searchClause = buildCandidateSearchClause(searchText);
+		if (searchClause) {
+			filterClauses.push(searchClause);
+		}
+
+		const statusParam = String(searchParams.get('status') || '').trim();
+		if (statusParam) {
+			const statuses = statusParam
+				.split(',')
+				.map((value) => value.trim())
+				.filter(Boolean);
+			if (statuses.length === 1) {
+				filterClauses.push({ status: statuses[0] });
+			} else if (statuses.length > 1) {
+				filterClauses.push({ status: { in: statuses } });
+			}
+		}
+
+		const ownerIdParam = String(searchParams.get('ownerId') || '').trim();
+		if (ownerIdParam) {
+			if (ownerIdParam.toLowerCase() === 'unassigned' || ownerIdParam === 'null') {
+				filterClauses.push({ ownerId: null });
+			} else {
+				const parsedOwnerId = Number.parseInt(ownerIdParam, 10);
+				if (!Number.isInteger(parsedOwnerId) || parsedOwnerId <= 0) {
+					return NextResponse.json({ error: 'Invalid ownerId filter.' }, { status: 400 });
+				}
+				filterClauses.push({ ownerId: parsedOwnerId });
+			}
+		}
+
+		const divisionIdParam = String(searchParams.get('divisionId') || '').trim();
+		if (divisionIdParam) {
+			const parsedDivisionId = Number.parseInt(divisionIdParam, 10);
+			if (!Number.isInteger(parsedDivisionId) || parsedDivisionId <= 0) {
+				return NextResponse.json({ error: 'Invalid divisionId filter.' }, { status: 400 });
+			}
+			filterClauses.push({ divisionId: parsedDivisionId });
+		}
+
+		const sourceParam = String(searchParams.get('source') || '').trim();
+		if (sourceParam) {
+			filterClauses.push({ source: sourceParam });
+		}
+
+		const excludeArchived = ['true', '1'].includes(
+			String(searchParams.get('excludeArchived') || '').trim().toLowerCase()
+		);
+		if (excludeArchived) {
+			const archivedRows = await prisma.archivedEntity.findMany({
+				where: { entityType: 'CANDIDATE' },
+				select: { entityId: true }
+			});
+			const archivedIds = archivedRows.map((entry) => entry.entityId).filter(Boolean);
+			if (archivedIds.length > 0) {
+				filterClauses.push({ id: { notIn: archivedIds } });
+			}
+		}
+
+		const baseWhere = filterClauses.length > 0 ? { AND: filterClauses } : undefined;
+		const scopedWhere = addScopeToWhere(baseWhere, getEntityScope(actingUser));
+		const orderBy = buildCandidateOrderBy(searchParams.get('sortBy'), searchParams.get('sortDir') || searchParams.get('sortOrder'));
+
+		const formatCandidateRow = (candidate) => {
 			const { activities, notes, submissions, interviews, offers, ...candidateRest } = candidate;
 			return {
 				...candidateRest,
 				lastActivityAt: resolveCandidateLastActivityAt(candidate)
 			};
-		});
+		};
 
-		return NextResponse.json(candidateRows);
+		if (!hasPaginationParams) {
+			const candidates = await prisma.candidate.findMany({
+				where: scopedWhere,
+				orderBy,
+				include: candidateListInclude
+			});
+			return NextResponse.json(candidates.map(formatCandidateRow));
+		}
+
+		const page = parseBoundedPositiveInt(searchParams.get('page'), 1, { min: 1 });
+		const pageSize = parseBoundedPositiveInt(
+			searchParams.get('pageSize') ?? searchParams.get('limit'),
+			DEFAULT_CANDIDATE_PAGE_SIZE,
+			{ min: 1, max: MAX_CANDIDATE_PAGE_SIZE }
+		);
+		const skip = (page - 1) * pageSize;
+
+		const [total, candidates] = await prisma.$transaction([
+			prisma.candidate.count({ where: scopedWhere }),
+			prisma.candidate.findMany({
+				where: scopedWhere,
+				orderBy,
+				include: candidateListInclude,
+				skip,
+				take: pageSize
+			})
+		]);
+
+		const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
+		return NextResponse.json({
+			items: candidates.map(formatCandidateRow),
+			pagination: {
+				page,
+				pageSize,
+				total,
+				totalPages,
+				hasNextPage: totalPages > 0 && page < totalPages,
+				hasPrevPage: page > 1 && total > 0
+			}
+		});
 	} catch (error) {
 		return handleError(error, 'Failed to load candidates.');
 	}

@@ -138,7 +138,10 @@ function handleError(error, fallbackMessage) {
 
 async function getJob_ordersHandler(req) {
 	try {
-		const actingUser = await getActingUser(req);
+		const actingUser = await getActingUser(req, { allowFallback: false });
+		if (!actingUser) {
+			throw new AccessControlError('Authentication required.', 401);
+		}
 		const jobOrders = await prisma.jobOrder.findMany({
 			where: addScopeToWhere(undefined, getEntityScope(actingUser)),
 			include: jobOrderListInclude,

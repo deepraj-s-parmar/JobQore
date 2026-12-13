@@ -218,6 +218,17 @@ async function reconcileHostedSettings(prisma, hostedConfig) {
 	assignPresent(data, instance, 'careerHeroTitle', 'careerHeroTitle');
 	assignPresent(data, instance, 'careerHeroBody', 'careerHeroBody');
 
+	const { encryptCredential, resolveEncryptionKey } = await import('../lib/credential-encryption.js');
+	const encryptOptional = (value) => {
+		const cleaned = nullableString(value);
+		if (!cleaned) return null;
+		const keyCheck = resolveEncryptionKey();
+		if (!keyCheck.ok && process.env.NODE_ENV !== 'production') {
+			return cleaned;
+		}
+		return encryptCredential(cleaned);
+	};
+
 	const integrations = hostedConfig.integrations || {};
 	const smtp = integrations.smtp;
 	if (smtp) {
@@ -225,7 +236,7 @@ async function reconcileHostedSettings(prisma, hostedConfig) {
 		if (hasOwn(smtp, 'port')) data.smtpPort = nullablePositiveInteger(smtp.port, 'integrations.smtp.port');
 		if (hasOwn(smtp, 'secure')) data.smtpSecure = Boolean(smtp.secure);
 		assignPresent(data, smtp, 'user', 'smtpUser');
-		assignPresent(data, smtp, 'password', 'smtpPass');
+		assignPresent(data, smtp, 'password', 'smtpPass', encryptOptional);
 		assignPresent(data, smtp, 'fromName', 'smtpFromName');
 		assignPresent(data, smtp, 'fromEmail', 'smtpFromEmail');
 	}
@@ -237,14 +248,14 @@ async function reconcileHostedSettings(prisma, hostedConfig) {
 		assignPresent(data, s3, 'bucket', 'objectStorageBucket');
 		assignPresent(data, s3, 'endpoint', 'objectStorageEndpoint');
 		if (hasOwn(s3, 'forcePathStyle')) data.objectStorageForcePathStyle = Boolean(s3.forcePathStyle);
-		assignPresent(data, s3, 'accessKeyId', 'objectStorageAccessKeyId');
-		assignPresent(data, s3, 'secretAccessKey', 'objectStorageSecretAccessKey');
+		assignPresent(data, s3, 'accessKeyId', 'objectStorageAccessKeyId', encryptOptional);
+		assignPresent(data, s3, 'secretAccessKey', 'objectStorageSecretAccessKey', encryptOptional);
 	}
 
 	const openAi = integrations.openai;
-	if (openAi) assignPresent(data, openAi, 'apiKey', 'openAiApiKey');
+	if (openAi) assignPresent(data, openAi, 'apiKey', 'openAiApiKey', encryptOptional);
 	const googleMaps = integrations.googleMaps;
-	if (googleMaps) assignPresent(data, googleMaps, 'apiKey', 'googleMapsApiKey');
+	if (googleMaps) assignPresent(data, googleMaps, 'apiKey', 'googleMapsApiKey', encryptOptional);
 
 	if (Object.keys(data).length === 0) return [];
 	await prisma.systemSetting.update({

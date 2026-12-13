@@ -257,3 +257,48 @@ Recommended secured URL when using a shared secret:
 ```text
 https://your-domain.example/api/inbound/postmark?secret=YOUR_SECRET
 ```
+
+## 10) Production Security Hardening (Database, Proxy, Encryption)
+
+### Least-Privilege MySQL Accounts
+Do not run the Next.js runtime with MySQL `root`. Create dedicated accounts in MySQL 8.0+ separating runtime DML access from schema migration privileges:
+
+```sql
+-- Dedicated runtime account (DML only)
+CREATE USER 'jobqore_app'@'%' IDENTIFIED BY '<strong-app-password>';
+GRANT SELECT, INSERT, UPDATE, DELETE ON jobqore.* TO 'jobqore_app'@'%';
+
+-- Dedicated schema migration account (run only during deploy/CI migrations)
+CREATE USER 'jobqore_migrator'@'%' IDENTIFIED BY '<strong-migrator-password>';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON jobqore.* TO 'jobqore_migrator'@'%';
+
+FLUSH PRIVILEGES;
+```
+
+- Runtime container/app `.env`: `DATABASE_URL="mysql://jobqore_app:...@<host>:3306/jobqore"`
+- Deployment/CI migration job: temporarily point `DATABASE_URL` at `jobqore_migrator` only while running `npx prisma migrate deploy`.
+
+### Reverse Proxy & IP Rate Limiting (`TRUST_PROXY`)
+- Default (`TRUST_PROXY="false"`): ignores `X-Forwarded-For`, `X-Real-IP`, and `CF-Connecting-IP` so clients cannot spoof rate-limit buckets.
+- Behind NGINX/ALB/Cloudflare (`TRUST_PROXY="true"`): configure the edge proxy to overwrite/strip incoming forwarding headers and set `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto` authoritatively.
+
+### Integration Credential Encryption (`APP_ENCRYPTION_KEY`)
+- Sensitive integration credentials in `SystemSetting` (OpenAI API key, SMTP password, Google Maps API key, Bullhorn credentials, S3 access/secret keys) are encrypted at rest using AES-256-GCM (`enc:v1:...`).
+- Generate a dedicated 32-byte key:
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  ```
+- Existing plaintext rows remain readable for backward compatibility; once `APP_ENCRYPTION_KEY` is configured, encrypt existing rows in-place via:
+  ```bash
+  node scripts/encrypt-existing-credentials.js
+  ```
+
+## 11) AGPL-3.0 License Compliance Checklist
+
+JobQore is licensed under the **GNU Affero General Public License v3.0 (`LICENSE`)**.
+
+When hosting a modified version over a network for users (employees, clients, or candidates):
+- [ ] Preserve `LICENSE` and all copyright/license headers across source and distribution archives.
+- [ ] Per AGPL-3.0 Section 13 ("Remote Network Interaction"), prominently offer all users interacting with the modified network service access to download the **Corresponding Source** (including your modifications, build scripts, and interface files) free of charge over a network server.
+- [ ] Include an accessible source-offer link or disclosure notice (for example, in the careers footer / application legal notice or repository release URL) pointing to the exact tag/commit matching the running deployment.
+- [ ] Do not apply additional technical restrictions or licensing terms that contradict AGPL-3.0 permissions.

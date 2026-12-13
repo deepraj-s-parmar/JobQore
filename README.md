@@ -23,6 +23,7 @@ When demo mode is enabled, authenticated demo users see a one-time welcome modal
 - [Changelog](#changelog)
 - [User Documentation](#user-documentation)
 - [Quick Start](#quick-start)
+- [Render Cloud Deployment](#render-cloud-deployment)
 - [Hosted Docker Deployment](#hosted-docker-deployment)
 - [Onboarding And First Login](#onboarding-and-first-login)
 - [Configuration Model](#configuration-model)
@@ -37,6 +38,22 @@ When demo mode is enabled, authenticated demo users see a one-time welcome modal
 ## Interface Overview
 
 The default JobQore Indigo & Cyan theme ships out of the box, with full theme preset and logo customization in **Admin Area → System Settings → Branding**.
+
+### Technology Stack
+- **Framework:** Next.js 16 (App Router, JavaScript, Proxy security middleware)
+- **Runtime:** Node.js `24.x` (`.nvmrc` & `package.json` `engines`)
+- **Database & ORM:** MySQL 8+ with Prisma ORM (`87` incremental migrations)
+- **Security:** `scrypt` per-user password hashes, `HMAC-SHA256` signed sessions with DB `sessionVersion` revocation, AES-256-GCM integration credential encryption (`APP_ENCRYPTION_KEY`), `Origin`/`Referer` CSRF verification, trusted-proxy IP throttling, and RBAC (`Administrator`, `Director`, `Recruiter`)
+
+## Screenshots
+
+| Recruitment Dashboard | Operational Reporting |
+|---|---|
+| ![JobQore Dashboard](docs/screenshots/dashboard.png) | ![JobQore Operational Reporting](docs/screenshots/reports.png) |
+
+| First-Time Setup & Branding |
+|---|
+| ![JobQore Initial Setup](docs/screenshots/setup.png) |
 
 ## Features
 - Authentication with first-run onboarding
@@ -106,8 +123,8 @@ The default JobQore Indigo & Cyan theme ships out of the box, with full theme pr
 
 ### 1) Clone And Install
 ```bash
-git clone <your-repo-url> hire-gnome-ats
-cd hire-gnome-ats
+git clone https://github.com/deepraj-s-parmar/JobQore.git
+cd JobQore
 nvm use || true
 npm install
 cp .env.example .env
@@ -115,15 +132,16 @@ cp .env.example .env
 
 ### 2) Configure `.env` Minimums
 ```env
-DATABASE_URL="mysql://root:password@localhost:3306/ats"
+DATABASE_URL="mysql://jobqore_app:replace-with-password@localhost:3306/jobqore"
 AUTH_SESSION_SECRET="replace-with-a-long-random-secret"
 AUTH_APP_BASE_URL="http://localhost:3000"
+APP_ENCRYPTION_KEY="replace-with-64-hex-char-aes256-key"
 ```
 
 ### 3) Start MySQL
 Local MySQL:
 ```bash
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS ats;"
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS jobqore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
 
 Docker MySQL:
@@ -148,6 +166,39 @@ If you are upgrading an existing DB, apply migrations first:
 ```bash
 npx prisma migrate deploy
 ```
+
+## Render Cloud Deployment
+
+JobQore runs on **Render Web Services** (Starter plan or higher recommended when using persistent local disk storage) paired with an **external managed MySQL 8 database** (Render provides managed PostgreSQL/Redis, not managed MySQL).
+
+### Service Configuration
+- **Runtime:** Node.js `24` (matches `.nvmrc` and `package.json` `engines`)
+- **Build Command:**
+  ```bash
+  npm ci && npx prisma generate && npm run build
+  ```
+- **Start Command:**
+  ```bash
+  npm run start
+  ```
+- **Health Check Path:** `/api/health`
+- **Persistent Storage:**
+  - **Option A (Render Persistent Disk — paid instance plans):** Attach a disk mounted at `/app/.local-storage` and set `LOCAL_STORAGE_ROOT=/app/.local-storage` (used automatically by `lib/object-storage.js` when S3 credentials are unset).
+  - **Option B (S3-Compatible Object Storage):** Configure bucket credentials in **Admin Area → System Settings → Object Storage** so attachments and logos are stored off-instance.
+
+### Production Environment Variables on Render
+Set these via Render **Environment** secrets (never commit `.env`):
+- `DATABASE_URL` — Least-privilege MySQL runtime connection string (`SELECT, INSERT, UPDATE, DELETE` + TLS SSL params).
+- `MIGRATION_DATABASE_URL` — Elevated MySQL migrator connection string (`CREATE, ALTER, INDEX, DROP, REFERENCES`) used when running `DATABASE_URL="$MIGRATION_DATABASE_URL" npx prisma migrate deploy`.
+- `AUTH_SESSION_SECRET` — Cryptographically random 32+ byte secret.
+- `APP_ENCRYPTION_KEY` — 32-byte key (`64` hex characters) for AES-256-GCM integration credentials at rest.
+- `RATE_LIMIT_SECRET` — Dedicated random HMAC salt for request throttling.
+- `AUTH_APP_BASE_URL` — Public HTTPS service URL (`https://<your-service>.onrender.com` or custom domain).
+- `TRUST_PROXY` — Set to `true` only after verifying Render's edge proxy overwrites forwarding headers cleanly (otherwise keep `false`).
+- `SKIP_SYSTEM_SETTINGS_DB_DURING_BUILD` — `true` (avoids DB connection during static build).
+- `EMAIL_TEST_MODE` — Set `false` once real SMTP credentials are configured in Admin Settings; do not rely on test redirect mode in production.
+
+See [`docs/OPERATIONS.md`](docs/OPERATIONS.md) for MySQL least-privilege SQL grants and credential migration steps.
 
 ## Hosted Docker Deployment
 
@@ -322,9 +373,11 @@ Use `.env` for:
 ### Required Variables
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | Yes | Prisma/MySQL connection string. |
+| `DATABASE_URL` | Yes | Prisma/MySQL runtime connection string (least-privilege DML user in production). |
 | `AUTH_SESSION_SECRET` | Yes | Secret used to sign auth session cookies/tokens. Use a strong random value. |
-| `AUTH_APP_BASE_URL` | Yes | Absolute app URL used for auth/reset links. |
+| `AUTH_APP_BASE_URL` | Yes | Absolute app URL used for auth/reset links and CSRF `Origin`/`Referer` validation. |
+| `APP_ENCRYPTION_KEY` | Required for integration secrets | 32-byte key (64 hex chars or base64) used for AES-256-GCM encryption of stored API keys and passwords. |
+| `MIGRATION_DATABASE_URL` | Recommended (CI/prod) | Elevated MySQL DDL connection string used solely when applying `prisma migrate deploy`. |
 
 ### Optional Variables
 
@@ -354,6 +407,7 @@ Use `.env` for:
 #### Rate Limit And Abuse Controls
 | Variable | Default | Purpose |
 |---|---|---|
+| `TRUST_PROXY` | `false` | When `true`, reads edge-overwritten forwarding headers (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`); keep `false` unless reverse proxy overwrites headers. |
 | `RATE_LIMIT_SECRET` | falls back to `AUTH_SESSION_SECRET` | Secret salt for hashing requester IPs in throttle tables. |
 | `CAREERS_APPLY_RATE_LIMIT_MAX_REQUESTS` | `6` | Public career apply requests allowed per window. |
 | `CAREERS_APPLY_RATE_LIMIT_WINDOW_SECONDS` | `900` | Career apply rate-limit window size. |
@@ -738,6 +792,7 @@ This project is licensed under the GNU Affero General Public License v3.0 (`AGPL
 
 - Full text: [`LICENSE`](LICENSE)
 - SPDX identifier: `AGPL-3.0-only`
+- **Corresponding Source (AGPL-3.0 Section 13):** Users interacting with a hosted network deployment of JobQore can obtain the complete corresponding source code at [https://github.com/deepraj-s-parmar/JobQore](https://github.com/deepraj-s-parmar/JobQore) (and via the subtle footer link rendered in the application interface).
 
 ### Monthly AI allowance
 

@@ -7,6 +7,89 @@ import { getPublicAppBaseUrl } from '@/lib/site-url';
 const encoder = new TextEncoder();
 const REQUEST_ID_HEADER = 'x-request-id';
 const DEMO_API_REFERENCE_ORIGIN = 'https://hiregnome.com';
+const CSRF_MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function parseOriginString(value) {
+	const raw = String(value || '').trim();
+	if (!raw || raw.toLowerCase() === 'null') return '';
+	try {
+		return new URL(raw).origin.toLowerCase();
+	} catch {
+		return '';
+	}
+}
+
+function getAllowedRequestOrigins(req) {
+	const origins = new Set();
+	const nextOrigin = parseOriginString(req?.nextUrl?.origin);
+	if (nextOrigin) origins.add(nextOrigin);
+
+	const trustProxy = String(process.env.TRUST_PROXY || '').trim().toLowerCase() === 'true';
+	const hostHeader = String(
+		(trustProxy ? req?.headers?.get('x-forwarded-host') : '') || req?.headers?.get('host') || ''
+	)
+		.split(',')[0]
+		.trim();
+	if (hostHeader) {
+		const rawProto = String(
+			(trustProxy ? req?.headers?.get('x-forwarded-proto') : '') || req?.nextUrl?.protocol || 'http'
+		)
+			.split(',')[0]
+			.replace(/:$/, '')
+			.trim()
+			.toLowerCase();
+		const proto = rawProto === 'https' ? 'https' : 'http';
+		const hostOrigin = parseOriginString(`${proto}://${hostHeader}`);
+		if (hostOrigin) origins.add(hostOrigin);
+	}
+
+	const configuredBaseUrl = parseOriginString(getPublicAppBaseUrl(req?.nextUrl?.origin));
+	if (configuredBaseUrl) origins.add(configuredBaseUrl);
+
+	return origins;
+}
+
+function verifyCookieMutationCsrf(req) {
+	if (!CSRF_MUTATION_METHODS.has(String(req.method || 'GET').toUpperCase())) {
+		return null;
+	}
+	const hasSessionCookie = Boolean(req.cookies.get(AUTH_SESSION_COOKIE_NAME)?.value);
+	if (!hasSessionCookie) {
+		return null;
+	}
+	const authorization = String(req.headers.get('authorization') || '').trim().toLowerCase();
+	if (authorization.startsWith('bearer ')) {
+		return null;
+	}
+
+	const fetchSite = String(req.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+	if (fetchSite === 'cross-site') {
+		return 'Cross-site request blocked by CSRF protection.';
+	}
+
+	const allowedOrigins = getAllowedRequestOrigins(req);
+	if (req.headers.has('origin')) {
+		const normalizedOrigin = parseOriginString(req.headers.get('origin'));
+		if (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin)) {
+			return 'Invalid Origin header for cookie-authenticated mutation.';
+		}
+		return null;
+	}
+
+	if (req.headers.has('referer')) {
+		const normalizedRefererOrigin = parseOriginString(req.headers.get('referer'));
+		if (!normalizedRefererOrigin || !allowedOrigins.has(normalizedRefererOrigin)) {
+			return 'Invalid Referer header for cookie-authenticated mutation.';
+		}
+		return null;
+	}
+
+	if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+		return 'Cross-origin request blocked by CSRF protection.';
+	}
+
+	return null;
+}
 
 function toBase64Url(bytes) {
 	let binary = '';
@@ -240,6 +323,10 @@ export async function proxy(req) {
 	const passwordChangeRequired = Boolean(authenticatedSession?.passwordChangeRequired);
 
 	if (pathname.startsWith('/api/')) {
+		const csrfError = verifyCookieMutationCsrf(req);
+		if (csrfError) {
+			return jsonWithRequestId({ error: csrfError }, { status: 403 }, requestId);
+		}
 		if (isPublicApiPath(pathname)) {
 			return nextWithRequestId(forwardHeaders, requestId);
 		}

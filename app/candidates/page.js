@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Filter, LayoutGrid, LayoutList, Plus, UploadCloud, X } from 'lucide-react';
 import CandidateAdvancedSearchModal from '@/app/components/candidate-advanced-search-modal';
@@ -27,6 +27,82 @@ import { getCandidateCompleteness } from '@/lib/candidate-completeness';
 import { buildDefaultTableSortState, normalizeTableSortState } from '@/lib/table-sort';
 
 const VIEW_MODE_STORAGE_KEY = 'candidates-list-view-mode';
+const PAGE_SIZE_STORAGE_KEY = 'hg-list-page-size';
+const DEFAULT_SERVER_PAGE_SIZE = 10;
+const ALLOWED_SERVER_PAGE_SIZES = new Set([10, 25, 50, 100]);
+
+function formatCandidateListRow(candidate) {
+	const structuredSkillNames = Array.isArray(candidate.candidateSkills)
+		? candidate.candidateSkills
+				.map((candidateSkill) => candidateSkill?.skill?.name)
+				.filter(Boolean)
+		: [];
+	const freeformSkillSet = String(candidate.skillSet || '').trim();
+	const skillsLabel = [...new Set([...structuredSkillNames, ...(freeformSkillSet ? [freeformSkillSet] : [])])].join(' • ');
+	const lastActivityAt = candidate.lastActivityAt || candidate.updatedAt || candidate.createdAt || null;
+	const completeness = getCandidateCompleteness({
+		candidate,
+		editForm: {
+			firstName: candidate.firstName || '',
+			lastName: candidate.lastName || '',
+			email: candidate.email || '',
+			mobile: candidate.mobile || candidate.phone || '',
+			status: candidate.status || '',
+			source: candidate.source || '',
+			ownerId: candidate.ownerId == null ? '' : String(candidate.ownerId),
+			currentJobTitle: candidate.currentJobTitle || '',
+			currentEmployer: candidate.currentEmployer || '',
+			address: candidate.address || '',
+			city: candidate.city || '',
+			state: candidate.state || '',
+			zipCode: candidate.zipCode || '',
+			website: candidate.website || '',
+			linkedinUrl: candidate.linkedinUrl || '',
+			summary: candidate.summary || '',
+			skillIds: Array.isArray(candidate.candidateSkills)
+				? candidate.candidateSkills
+						.map((candidateSkill) => candidateSkill?.skill?.id)
+						.filter(Boolean)
+						.map((skillId) => String(skillId))
+				: [],
+			skillSet: candidate.skillSet || '',
+			customFields: candidate.customFields || {}
+		},
+		customFieldDefinitions: []
+	});
+	return {
+		...candidate,
+		fullName: formatPersonName(candidate.firstName, candidate.lastName, { fallback: '-' }),
+		displayName: formatPersonName(candidate.firstName, candidate.lastName, {
+			format: 'last-first',
+			fallback: '-'
+		}),
+		nameSearchText: buildPersonNameSearchText(candidate.firstName, candidate.lastName, {
+			fallback: '-'
+		}),
+		statusLabel: formatSelectValueLabel(candidate.status),
+		currentTitle: candidate.currentJobTitle || '-',
+		currentEmployerLabel: candidate.currentEmployer || '-',
+		emailLabel: candidate.email || '-',
+		mobileLabel: candidate.mobile || candidate.phone || '-',
+		sourceLabel: candidate.source || '-',
+		skillsLabel,
+		resumeSearchText: candidate.resumeSearchText || '',
+		locationLabel: formatLocation(candidate.city, candidate.state),
+		divisionName: candidate.division?.name || '-',
+		lastActivityAt,
+		lastActivityAtLabel: formatDateTime(lastActivityAt),
+		completenessScore: completeness.scorePercent,
+		completenessLabel: completeness.levelLabel,
+		submissionCount: candidate._count?.submissions || 0,
+		noteCount: candidate._count?.notes || 0,
+		activityCount: candidate._count?.activities || 0,
+		fileCount: candidate._count?.attachments || 0,
+		ownerName: candidate.ownerUser
+			? `${candidate.ownerUser.firstName} ${candidate.ownerUser.lastName}`.trim()
+			: '-'
+	};
+}
 
 function formatDateTime(value) {
 	return formatDateTimeAt(value);
@@ -55,10 +131,21 @@ export default function CandidatesPage() {
 	const [rows, setRows] = useState([]);
 	const [loading, setLoading] = useState(false);
 	const [query, setQuery] = useState('');
+	const [debouncedQuery, setDebouncedQuery] = useState('');
 	const [advancedCriteria, setAdvancedCriteria] = useState([]);
 	const [advancedSearchOpen, setAdvancedSearchOpen] = useState(false);
 	const [viewMode, setViewMode] = useState('list');
+	const [viewModeHydrated, setViewModeHydrated] = useState(false);
 	const [sortState, setSortState] = useState({ key: '', direction: 'asc' });
+	const [serverPage, setServerPage] = useState(1);
+	const [serverPageSize, setServerPageSize] = useState(DEFAULT_SERVER_PAGE_SIZE);
+	const [serverPaginationMeta, setServerPaginationMeta] = useState({
+		page: 1,
+		pageSize: DEFAULT_SERVER_PAGE_SIZE,
+		total: 0,
+		totalPages: 0
+	});
+	const activeLoadControllerRef = useRef(null);
 	const [movingRowIds, setMovingRowIds] = useState(new Set());
 	const { archivedIdSet } = useArchivedEntities('CANDIDATE');
 
@@ -90,7 +177,10 @@ export default function CandidatesPage() {
 		[advancedCriteria]
 	);
 
+	const useServerPagination = viewMode === 'list' && normalizedAdvancedCriteria.length === 0;
+
 	const quickFilteredRows = useMemo(() => {
+		if (useServerPagination) return activeRows;
 		const q = query.trim().toLowerCase();
 
 		return activeRows.filter((row) => {
@@ -101,11 +191,12 @@ export default function CandidatesPage() {
 					.includes(q);
 			return matchesQuery;
 		});
-	}, [activeRows, query]);
+	}, [activeRows, query, useServerPagination]);
 
 	const filteredRows = useMemo(() => {
+		if (useServerPagination) return activeRows;
 		return quickFilteredRows.filter((row) => evaluateCandidateAdvancedCriteria(row, normalizedAdvancedCriteria));
-	}, [normalizedAdvancedCriteria, quickFilteredRows]);
+	}, [activeRows, normalizedAdvancedCriteria, quickFilteredRows, useServerPagination]);
 
 	const advancedCriteriaSummary = useMemo(
 		() => normalizedAdvancedCriteria.map((criterion) => summarizeCandidateAdvancedCriterion(criterion)).filter(Boolean),
@@ -126,98 +217,72 @@ export default function CandidatesPage() {
 			if (stored === 'kanban' || stored === 'list') {
 				setViewMode(stored);
 			}
+			const storedPageSize = Number(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+			if (ALLOWED_SERVER_PAGE_SIZES.has(storedPageSize)) {
+				setServerPageSize(storedPageSize);
+			}
 		} catch {
 			// Ignore storage access errors.
+		} finally {
+			setViewModeHydrated(true);
 		}
 	}, []);
-
-	async function load() {
-		setLoading(true);
-		try {
-			const res = await fetch('/api/candidates');
-			const data = await res.json();
-			setRows(
-				data.map((candidate) => {
-					const structuredSkillNames = Array.isArray(candidate.candidateSkills)
-						? candidate.candidateSkills
-								.map((candidateSkill) => candidateSkill?.skill?.name)
-								.filter(Boolean)
-						: [];
-					const freeformSkillSet = String(candidate.skillSet || '').trim();
-					const skillsLabel = [...new Set([...structuredSkillNames, ...(freeformSkillSet ? [freeformSkillSet] : [])])].join(' • ');
-					const lastActivityAt = candidate.lastActivityAt || candidate.updatedAt || candidate.createdAt || null;
-					const completeness = getCandidateCompleteness({
-						candidate,
-						editForm: {
-							firstName: candidate.firstName || '',
-							lastName: candidate.lastName || '',
-							email: candidate.email || '',
-							mobile: candidate.mobile || candidate.phone || '',
-							status: candidate.status || '',
-							source: candidate.source || '',
-							ownerId: candidate.ownerId == null ? '' : String(candidate.ownerId),
-							currentJobTitle: candidate.currentJobTitle || '',
-							currentEmployer: candidate.currentEmployer || '',
-							address: candidate.address || '',
-							city: candidate.city || '',
-							state: candidate.state || '',
-							zipCode: candidate.zipCode || '',
-							website: candidate.website || '',
-							linkedinUrl: candidate.linkedinUrl || '',
-							summary: candidate.summary || '',
-							skillIds: Array.isArray(candidate.candidateSkills)
-								? candidate.candidateSkills
-										.map((candidateSkill) => candidateSkill?.skill?.id)
-										.filter(Boolean)
-										.map((skillId) => String(skillId))
-								: [],
-							skillSet: candidate.skillSet || '',
-							customFields: candidate.customFields || {}
-						},
-						customFieldDefinitions: []
-					});
-					return {
-						...candidate,
-						fullName: formatPersonName(candidate.firstName, candidate.lastName, { fallback: '-' }),
-						displayName: formatPersonName(candidate.firstName, candidate.lastName, {
-							format: 'last-first',
-							fallback: '-'
-						}),
-						nameSearchText: buildPersonNameSearchText(candidate.firstName, candidate.lastName, {
-							fallback: '-'
-						}),
-						statusLabel: formatSelectValueLabel(candidate.status),
-						currentTitle: candidate.currentJobTitle || '-',
-						currentEmployerLabel: candidate.currentEmployer || '-',
-						emailLabel: candidate.email || '-',
-						mobileLabel: candidate.mobile || candidate.phone || '-',
-						sourceLabel: candidate.source || '-',
-						skillsLabel,
-						resumeSearchText: candidate.resumeSearchText || '',
-						locationLabel: formatLocation(candidate.city, candidate.state),
-						divisionName: candidate.division?.name || '-',
-						lastActivityAt,
-						lastActivityAtLabel: formatDateTime(lastActivityAt),
-						completenessScore: completeness.scorePercent,
-						completenessLabel: completeness.levelLabel,
-						submissionCount: candidate._count?.submissions || 0,
-						noteCount: candidate._count?.notes || 0,
-						activityCount: candidate._count?.activities || 0,
-						fileCount: candidate._count?.attachments || 0,
-						ownerName: candidate.ownerUser
-							? `${candidate.ownerUser.firstName} ${candidate.ownerUser.lastName}`.trim()
-							: '-'
-					};
-				})
-			);
-		} finally {
-			setLoading(false);
-		}
-	}
 
 	useEffect(() => {
+		const timer = setTimeout(() => {
+			setDebouncedQuery(query.trim());
+			setServerPage(1);
+		}, 180);
+		return () => clearTimeout(timer);
+	}, [query]);
+
+	const load = useCallback(async () => {
+		if (activeLoadControllerRef.current) {
+			activeLoadControllerRef.current.abort();
+		}
+		const controller = new AbortController();
+		activeLoadControllerRef.current = controller;
+		setLoading(true);
+		try {
+			const params = new URLSearchParams();
+			params.set('excludeArchived', 'true');
+			if (useServerPagination) {
+				params.set('paginated', 'true');
+				params.set('page', String(serverPage));
+				params.set('pageSize', String(serverPageSize));
+				if (debouncedQuery) {
+					params.set('search', debouncedQuery);
+				}
+				if (sortState.key) {
+					params.set('sortBy', sortState.key);
+					params.set('sortDir', sortState.direction === 'desc' ? 'desc' : 'asc');
+				}
+			}
+			const res = await fetch(`/api/candidates?${params.toString()}`, { signal: controller.signal });
+			const data = await res.json();
+			const candidateList = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+			setRows(candidateList.map(formatCandidateListRow));
+			if (!Array.isArray(data) && data?.pagination) {
+				setServerPaginationMeta({
+					page: Number(data.pagination.page) || serverPage,
+					pageSize: Number(data.pagination.pageSize) || serverPageSize,
+					total: Number(data.pagination.total) || 0,
+					totalPages: Number(data.pagination.totalPages) || 0
+				});
+			}
+		} catch (error) {
+			if (error?.name === 'AbortError') return;
+		} finally {
+			if (activeLoadControllerRef.current === controller) {
+				setLoading(false);
+			}
+		}
+	}, [debouncedQuery, serverPage, serverPageSize, sortState.direction, sortState.key, useServerPagination]);
+
+	useEffect(() => {
+		if (!viewModeHydrated) return;
 		load();
-	}, []);
+	}, [load, viewModeHydrated]);
 
 	function setNextViewMode(nextViewMode) {
 		setViewMode(nextViewMode);
@@ -501,7 +566,25 @@ export default function CandidatesPage() {
 						loading={loading}
 						loadingLabel="Loading candidates"
 						sortState={sortState.key ? sortState : undefined}
-						onSortStateChange={setSortState}
+						onSortStateChange={(nextSortState) => {
+							setSortState(nextSortState);
+							setServerPage(1);
+						}}
+						serverPagination={
+							useServerPagination
+								? {
+									page: serverPaginationMeta.page,
+									pageSize: serverPaginationMeta.pageSize,
+									total: serverPaginationMeta.total,
+									totalPages: serverPaginationMeta.totalPages,
+									onPageChange: (nextPage) => setServerPage(nextPage),
+									onPageSizeChange: (nextSize) => {
+										setServerPageSize(nextSize);
+										setServerPage(1);
+									}
+								}
+								: null
+						}
 						rowActions={[{ label: 'Open', onClick: onOpen }]}
 					/>
 				) : (
