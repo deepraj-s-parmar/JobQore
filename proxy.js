@@ -64,7 +64,11 @@ async function verifySessionToken(token) {
 	if (!Number.isInteger(userId) || userId <= 0) return null;
 	if (!Number.isInteger(expiresAtEpochSeconds) || expiresAtEpochSeconds <= nowEpochSeconds) return null;
 
-	const sessionSecret = process.env.AUTH_SESSION_SECRET || 'dev-auth-session-secret-change-me';
+	const configuredSecret = String(process.env.AUTH_SESSION_SECRET || '').trim();
+	if (!configuredSecret && process.env.NODE_ENV === 'production') {
+		return null;
+	}
+	const sessionSecret = configuredSecret || 'dev-auth-session-secret-change-me';
 	const key = await crypto.subtle.importKey(
 		'raw',
 		encoder.encode(sessionSecret),

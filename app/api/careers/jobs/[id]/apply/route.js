@@ -10,6 +10,7 @@ import { buildWebResponseSubmissionNotes } from '@/lib/submission-origin';
 import { sendEmailMessage } from '@/lib/email-delivery';
 import {
 	RESUME_UPLOAD_MAX_BYTES,
+	hasValidAttachmentSignature,
 	isAllowedResumeUploadContentType,
 	isAllowedResumeUploadFileName
 } from '@/lib/candidate-attachment-options';
@@ -363,6 +364,12 @@ async function postCareerSiteApplication(req, { params }) {
 		let resumeBuffer = null;
 		if (resumeFile) {
 			resumeBuffer = Buffer.from(await resumeFile.arrayBuffer());
+			if (!hasValidAttachmentSignature(resumeFile.name, resumeBuffer)) {
+				return NextResponse.json(
+					{ error: 'Uploaded resume file contents do not match the allowed PDF, DOC, or DOCX format.' },
+					{ status: 400 }
+				);
+			}
 		}
 
 		const archivedJobOrderIds = await getArchivedEntityIdSet('JOB_ORDER');

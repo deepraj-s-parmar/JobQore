@@ -10,6 +10,7 @@ import {
 } from '@/lib/candidate-history';
 import {
 	CANDIDATE_ATTACHMENT_MAX_BYTES,
+	hasValidAttachmentSignature,
 	isAllowedCandidateAttachmentContentType,
 	isAllowedCandidateAttachmentFileName
 } from '@/lib/candidate-attachment-options';
@@ -217,6 +218,9 @@ async function postCandidatesHandler(req) {
 		const resumeAttachmentBuffer = parsedResumeAttachmentFile
 			? Buffer.from(await parsedResumeAttachmentFile.arrayBuffer())
 			: null;
+		if (parsedResumeAttachmentFile && resumeAttachmentBuffer && !hasValidAttachmentSignature(parsedResumeAttachmentFile.name, resumeAttachmentBuffer)) {
+			return NextResponse.json({ error: 'Uploaded resume file contents do not match the allowed file format.' }, { status: 400 });
+		}
 		const resumeSearchText =
 			parsedResumeAttachmentFile && resumeAttachmentBuffer
 				? await deriveResumeSearchTextFromBuffer({

@@ -19,13 +19,19 @@ async function getSystem_settings_logoHandler(req) {
 			storageProvider: setting.logoStorageProvider,
 			storageBucket: setting.logoStorageBucket
 		});
+		const contentType = String(setting.logoContentType || 'application/octet-stream').trim();
+		const headers = {
+			'Content-Type': contentType,
+			'Content-Length': String(buffer.length),
+			'Cache-Control': 'public, max-age=300',
+			'X-Content-Type-Options': 'nosniff'
+		};
+		if (contentType.toLowerCase().includes('svg')) {
+			headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+		}
 		return new NextResponse(buffer, {
 			status: 200,
-			headers: {
-				'Content-Type': setting.logoContentType || 'application/octet-stream',
-				'Content-Length': String(buffer.length),
-				'Cache-Control': 'public, max-age=300'
-			}
+			headers
 		});
 	} catch {
 		return NextResponse.redirect(defaultLogoUrl(req));

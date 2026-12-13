@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {
@@ -42,7 +43,11 @@ function getWebhookSecret(req) {
 function isAuthorized(req) {
 	const configuredSecret = String(process.env.POSTMARK_INBOUND_WEBHOOK_SECRET || '').trim();
 	if (!configuredSecret) return false;
-	return getWebhookSecret(req) === configuredSecret;
+	const providedSecret = getWebhookSecret(req);
+	if (!providedSecret) return false;
+	const expectedDigest = crypto.createHash('sha256').update(configuredSecret).digest();
+	const providedDigest = crypto.createHash('sha256').update(providedSecret).digest();
+	return crypto.timingSafeEqual(providedDigest, expectedDigest);
 }
 
 function getExternalMessageId(payload) {

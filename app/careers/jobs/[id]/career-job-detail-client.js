@@ -6,6 +6,7 @@ import { ArrowLeft, BriefcaseBusiness, Building2, MapPin } from 'lucide-react';
 import { useToast } from '@/app/components/toast-provider';
 import { formatPhoneInput } from '@/lib/phone';
 import { isValidOptionalHttpUrl } from '@/lib/url-validation';
+import { sanitizeRichTextHtml } from '@/lib/rich-text';
 import {
 	RESUME_UPLOAD_MAX_BYTES,
 	isAllowedResumeUploadFileName,
@@ -243,7 +244,7 @@ export default function CareerJobDetailClient({ job }) {
 						className="career-detail-description"
 						dangerouslySetInnerHTML={{
 							__html:
-								job.publicDescription ||
+								sanitizeRichTextHtml(job.publicDescription) ||
 								'<p>Full role details are available during the interview process.</p>'
 						}}
 					/>

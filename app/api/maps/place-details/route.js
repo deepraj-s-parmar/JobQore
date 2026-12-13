@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getActingUser } from '@/lib/access-control';
 import { getIntegrationSettings } from '@/lib/system-settings';
 import { LOOKUP_RATE_LIMIT_MAX_REQUESTS, LOOKUP_RATE_LIMIT_WINDOW_SECONDS } from '@/lib/security-constants';
 import { consumeRequestThrottle } from '@/lib/request-throttle';
@@ -15,6 +16,10 @@ function findAddressComponent(components, type, valueKey = 'long_name') {
 }
 
 async function getMaps_place_detailsHandler(req) {
+	const actingUser = await getActingUser(req, { allowFallback: false });
+	if (!actingUser?.id) {
+		return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+	}
 	const throttle = await consumeRequestThrottle({
 		req,
 		routeKey: 'maps.place_details',

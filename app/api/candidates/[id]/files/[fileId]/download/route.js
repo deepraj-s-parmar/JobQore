@@ -60,7 +60,9 @@ async function getCandidates_id_files_fileid_downloadHandler(req, { params }) {
 			headers: {
 				'Content-Type': attachment.contentType || 'application/octet-stream',
 				'Content-Length': String(buffer.length),
-				'Content-Disposition': `attachment; filename="${fileName}"`
+				'Content-Disposition': `attachment; filename="${fileName}"`,
+				'X-Content-Type-Options': 'nosniff',
+				'Cache-Control': 'private, no-store'
 			}
 		});
 	} catch (error) {

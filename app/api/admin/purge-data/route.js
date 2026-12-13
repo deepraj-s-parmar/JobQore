@@ -43,7 +43,14 @@ async function getAdmin_purge_dataHandler(req) {
 async function postAdmin_purge_dataHandler(req) {
 	try {
 		const actingUser = await getAdministrator(req);
-		await enforceMutationThrottle(req, { bucket: 'admin:purge-data', limit: 3, windowMs: 10 * 60 * 1000 });
+		const throttleResponse = await enforceMutationThrottle(req, 'admin.purge_data.post', {
+			maxRequests: 3,
+			windowSeconds: 10 * 60,
+			message: 'Too many purge attempts. Please wait before trying again.'
+		});
+		if (throttleResponse) {
+			return throttleResponse;
+		}
 		const body = await req.json().catch(() => ({}));
 		const verification = verifyAdminPurgeChallenge({
 			token: body?.token,
